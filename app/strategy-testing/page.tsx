@@ -20,6 +20,7 @@ import {
   deleteOptimizationResult,
   getStrategyOptimizationResults,
   runWalkForwardOptimisation,
+  getWalkForwardEstimate,
   getWalkForwardOptimizationResults,
   getWalkForwardOptimizationResultDetail,
   deleteWalkForwardOptimizationResult,
@@ -110,6 +111,7 @@ import { TradesSummary } from "@/components/trades-summary";
 import { MetaAPIConfig, type MetaAPIConfig as MetaAPIConfigType } from "@/components/metaapi-config";
 // New optimization droplets components
 import { OptimizationCostDialog } from "@/components/optimization-cost-dialog"
+import { WalkForwardConfirmDialog, type WalkForwardEstimate } from "@/components/walk-forward-confirm-dialog"
 import { OptimizationErrorDisplay } from "@/components/optimization-error-display"
 // Backtest history components
 import { BacktestHistoryList } from "@/components/BacktestHistoryList"
@@ -2611,6 +2613,7 @@ export default function StrategyTestingPage() {
       if (e?.message === 'cancelled') return
       forgetActiveOptimisation()
       console.warn("Could not resume walk forward run:", e)
+      if (await showFailedWalkForwardPollResult(e)) return
       showToast(
         e?.message === 'Not Found'
           ? "That walk forward run is no longer being tracked by the server"
@@ -2821,20 +2824,160 @@ export default function StrategyTestingPage() {
     showToast("Optimisation cancelled", 'warning')
   }
 
-  const handleWalkForwardOptimisation = async (wait = false) => {
-    if (!parsedStatement) {
-      showToast("Strategy statement is missing or not parsed!", 'error')
-      return
+  const showFailedWalkForwardPollResult = async (err: any): Promise<boolean> => {
+    const payload = err?.data
+    if (!payload || String(payload.status || '').toLowerCase() !== 'failed') return false
+    const hasPartial = Boolean(payload.search_result && typeof payload.search_result === 'object')
+    const isUnconfirmed =
+      typeof payload.error_message === 'string' &&
+      payload.error_message.startsWith('No results could be confirmed')
+    if (!hasPartial && !isUnconfirmed) return false
+
+    const optimizationId = payload.walkforward_optimization_id || payload.optimization_id
+    if (optimizationId) {
+      try {
+        const detail = await getWalkForwardOptimizationResultDetail(Number(optimizationId))
+        showWalkForwardResult({
+          ...payload,
+          ...detail,
+          search_result: detail?.search_result ?? payload.search_result ?? null,
+          error_message: detail?.error_message || payload.error_message,
+        })
+        return true
+      } catch {
+        // Fall back to the polled payload if the detail row wasn't saved or failed to load.
+      }
+    }
+    showWalkForwardResult(payload)
+    return true
+  }
+
+  const readWalkForwardSettingsAndForm = () => {
+    const walkForwardSettingsString = localStorage.getItem("walk_forward_settings")
+    let walkForwardSettings = {
+      warmup_bars: 15,
+      lookback_bars: 1000,
+      validation_bars: 200,
+      anchor: true,
+    }
+    if (walkForwardSettingsString) {
+      try {
+        walkForwardSettings = JSON.parse(walkForwardSettingsString)
+      } catch (error) {
+        console.error("Error parsing walk forward settings:", error)
+      }
     }
 
-    if (!hasCompleteOptimisationRanges()) return
-
-    // Only check for files if NOT using MetaAPI
-    if (!useMetaAPI && requiredTimeframes.length > uploadedFiles.length) {
-      showToast("Not enough files uploaded for the required timeframes", 'error')
-      return
+    const optimisationFormString = localStorage.getItem("optimisation_form")
+    let parametersObject: Record<string, any> = {}
+    let constraintsArray: string[] = []
+    let storedOptimisationForm: any = null
+    if (optimisationFormString) {
+      try {
+        const optimisationForm = JSON.parse(optimisationFormString)
+        storedOptimisationForm = optimisationForm
+        parametersObject = optimisationForm.Parameters || {}
+        constraintsArray = optimisationForm.Constraints || []
+      } catch (error) {
+        console.error("Error parsing optimisation_form from localStorage:", error)
+      }
     }
 
+    const hyperParameters = {
+      population_size: Number(populationSize),
+      generations: Number(generations),
+      mutation_rate: Number(mutationRate),
+      tournament_size: Number(tournamentSize),
+    }
+
+    const misc = {
+      Algorithm: selectedAlgorithm,
+      Maximise: selectedMaximiseOption,
+      "Hyper-parameters": hyperParameters,
+    }
+
+    const optimiserParameters = {
+      Parameters: parametersObject,
+      Misc: misc,
+      Constraints: constraintsArray,
+    }
+
+    return {
+      walkForwardSettings,
+      storedOptimisationForm,
+      parametersObject,
+      hyperParameters,
+      misc,
+      optimiserParameters,
+    }
+  }
+
+  const fetchWalkForwardEstimateForDialog = async (): Promise<WalkForwardEstimate | null> => {
+    if (!parsedStatement) return null
+    const {
+      walkForwardSettings,
+      storedOptimisationForm,
+      hyperParameters,
+      misc,
+      optimiserParameters,
+    } = readWalkForwardSettingsAndForm()
+
+    const params: any = {
+      walk_forward_settings: walkForwardSettings,
+      execution: 'cloud',
+    }
+
+    const isCustomStrategyRun = Boolean(
+      parsedStatement?.is_custom_strategy ||
+      localStorage.getItem("is_custom_strategy") === "true"
+    )
+    const customStrategyId = parsedStatement?.custom_strategy_id || parsedStatement?.id || strategy_id
+
+    if (isCustomStrategyRun) {
+      params.strategy_type = "dev_mode"
+      params.custom_strategy_id = Number(customStrategyId)
+      params.statement = parsedStatement
+      params.trading_type = devModeTradingType()
+      params.data_mapping = normalizeDataMapping(parsedStatement?.data_mapping)
+      const isoRange = toIsoDateRange(dateRange)
+      if (isoRange) Object.assign(params, isoRange)
+    } else {
+      params.statement = {
+        ...parsedStatement,
+        optimisation_misc: misc,
+        optimiser_parameters: optimiserParameters,
+      }
+      if (strategy_id && !isNaN(Number(strategy_id))) {
+        params.strategy_statement_id = Number(strategy_id)
+      }
+    }
+
+    if (storedOptimisationForm) {
+      params.optimisation_form = optimisationFormPayload(
+        storedOptimisationForm,
+        isCustomStrategyRun,
+        hyperParameters,
+      )
+    }
+
+    if (useMetaAPI) {
+      const symbol = metaAPIConfig?.symbol || "XAUUSD"
+      const token = process.env.NEXT_PUBLIC_METAAPI_ACCESS_TOKEN || ""
+      const accountId = process.env.NEXT_PUBLIC_METAAPI_ACCOUNT_ID || ""
+      if (!token || !accountId) return null
+      params.metaapi_token = token
+      params.metaapi_account_id = accountId
+      params.symbol = symbol
+    } else {
+      const timeframeFiles = buildTimeframeFiles()
+      if (!timeframeFiles || Object.keys(timeframeFiles).length === 0) return null
+      params.files = timeframeFiles
+    }
+
+    return getWalkForwardEstimate(params)
+  }
+
+  const submitLocalWalkForward = async (apiParams: any) => {
     // A cancel also fires when the page unmounts mid-run. In that case the
     // persisted run record must survive so the run can be resumed on return;
     // every other exit path clears it in the finally below.
@@ -2842,122 +2985,6 @@ export default function StrategyTestingPage() {
 
     try {
       setIsLoading3(true)
-      let timeframeFiles: Record<string, File> = {}
-
-      // Only process files if NOT using MetaAPI
-      if (!useMetaAPI) {
-        timeframeFiles = buildTimeframeFiles()
-      }
-
-      // Get walk forward settings from localStorage
-      const walkForwardSettingsString = localStorage.getItem("walk_forward_settings")
-      let walkForwardSettings = {
-        warmup_bars: 15,
-        lookback_bars: 1000,
-        validation_bars: 200,
-        anchor: true,
-      }
-
-      if (walkForwardSettingsString) {
-        try {
-          walkForwardSettings = JSON.parse(walkForwardSettingsString)
-        } catch (error) {
-          console.error("Error parsing walk forward settings:", error)
-        }
-      }
-
-      // Get optimisation form from localStorage to extract Parameters and Constraints
-      const optimisationFormString = localStorage.getItem("optimisation_form")
-      let parametersObject: Record<string, any> = {}
-      let constraintsArray: string[] = []
-      let storedOptimisationForm: any = null
-
-      if (optimisationFormString) {
-        try {
-          const optimisationForm = JSON.parse(optimisationFormString)
-          storedOptimisationForm = optimisationForm
-          parametersObject = optimisationForm.Parameters || {}
-          constraintsArray = optimisationForm.Constraints || []
-        } catch (error) {
-          console.error("Error parsing optimisation_form from localStorage:", error)
-        }
-      }
-
-      // Construct Hyper-parameters from state
-      const hyperParameters = {
-        population_size: Number(populationSize),
-        generations: Number(generations),
-        mutation_rate: Number(mutationRate),
-        tournament_size: Number(tournamentSize),
-      }
-
-      // Construct Misc object (without walk_forward_settings)
-      const misc = {
-        Algorithm: selectedAlgorithm,
-        Maximise: selectedMaximiseOption,
-        "Hyper-parameters": hyperParameters,
-      }
-
-      // Construct optimiser_parameters structure
-      const optimiserParameters = {
-        Parameters: parametersObject,
-        Misc: misc,
-        Constraints: constraintsArray,
-      }
-
-      // Merge both structures into statement for the API call
-      const walkForwardStatement = {
-        ...parsedStatement,
-        optimisation_misc: misc,
-        optimiser_parameters: optimiserParameters,
-      }
-
-      const apiParams: any = {
-        statement: walkForwardStatement,
-        walk_forward_setting: walkForwardSettings, // Pass as separate parameter
-        wait,
-      }
-
-      if (isDevModeStrategy) {
-        // A dev-mode id is a custom component's, a separate sequence that
-        // collides with no-code statement ids, so it is never sent as
-        // strategy_statement_id. The rest is what a dev-mode cloud job sends.
-        apiParams.strategy_type = "dev_mode"
-        apiParams.custom_strategy_id = Number(parsedStatement?.custom_strategy_id || parsedStatement?.id || strategy_id)
-        if (storedOptimisationForm) {
-          apiParams.optimisation_form = optimisationFormPayload(storedOptimisationForm, true, hyperParameters)
-        }
-        apiParams.trading_type = devModeTradingType()
-        apiParams.data_mapping = normalizeDataMapping(parsedStatement?.data_mapping)
-        const isoRange = toIsoDateRange(dateRange)
-        if (isoRange) Object.assign(apiParams, isoRange)
-      } else if (strategy_id && !isNaN(Number(strategy_id))) {
-        apiParams.strategy_statement_id = Number(strategy_id)
-      }
-
-      // Use MetaAPI or file upload based on the mode
-      if (useMetaAPI) {
-        // Use MetaAPI for walk forward optimization
-        const symbol = metaAPIConfig?.symbol || "XAUUSD"
-        const token = process.env.NEXT_PUBLIC_METAAPI_ACCESS_TOKEN || ""
-        const accountId = process.env.NEXT_PUBLIC_METAAPI_ACCOUNT_ID || ""
-
-        console.log("🔍 Using trading symbol for MetaAPI walk forward optimization:", symbol)
-        console.log("🔍 MetaAPI Token available:", !!token)
-        console.log("🔍 MetaAPI Account ID available:", !!accountId)
-
-        if (!token || !accountId) {
-          throw new Error("MetaAPI credentials not configured. Please check environment variables.")
-        }
-
-        apiParams.metaapi_token = token
-        apiParams.metaapi_account_id = accountId
-        apiParams.symbol = symbol
-      } else {
-        // Use file upload for walk forward optimization
-        apiParams.files = timeframeFiles
-      }
-
       const startData = await runWalkForwardOptimisation(apiParams)
 
       let result: any
@@ -3006,7 +3033,28 @@ export default function StrategyTestingPage() {
 
       console.log("No result data found");
     } catch (error: any) {
+      if (error?.status === 409 && error?.requires_confirmation) {
+        setLongRunConfirm({
+          message: error.message,
+          estimate: error.estimate ?? null,
+          onConfirm: async () => {
+            setLongRunConfirm(null)
+            await submitLocalWalkForward({
+              ...apiParams,
+              confirm_long_run: true,
+              run_id: error.run_id,
+            })
+          },
+        })
+        return
+      }
+
       console.error("Walk Forward Optimisation Error:", error)
+
+      if (await showFailedWalkForwardPollResult(error)) {
+        showToast("Walk Forward Optimisation failed: " + (error.message || "Unknown error"), 'error')
+        return
+      }
 
       // Check if this is a MetaAPI-related error
       const errorMessage = error.message || "Unknown error"
@@ -3041,6 +3089,86 @@ export default function StrategyTestingPage() {
       walkForwardRunIdRef.current = null
       if (!wasCancelled) forgetActiveOptimisation()
     }
+  }
+
+  const handleWalkForwardOptimisation = async (wait = false) => {
+    if (!parsedStatement) {
+      showToast("Strategy statement is missing or not parsed!", 'error')
+      return
+    }
+
+    if (!hasCompleteOptimisationRanges()) return
+
+    // Only check for files if NOT using MetaAPI
+    if (!useMetaAPI && requiredTimeframes.length > uploadedFiles.length) {
+      showToast("Not enough files uploaded for the required timeframes", 'error')
+      return
+    }
+
+    let timeframeFiles: Record<string, File> = {}
+    if (!useMetaAPI) {
+      timeframeFiles = buildTimeframeFiles()
+    }
+
+    const {
+      walkForwardSettings,
+      storedOptimisationForm,
+      hyperParameters,
+      misc,
+      optimiserParameters,
+    } = readWalkForwardSettingsAndForm()
+
+    const walkForwardStatement = {
+      ...parsedStatement,
+      optimisation_misc: misc,
+      optimiser_parameters: optimiserParameters,
+    }
+
+    const apiParams: any = {
+      statement: walkForwardStatement,
+      walk_forward_setting: walkForwardSettings, // Pass as separate parameter
+      wait,
+    }
+
+    if (isDevModeStrategy) {
+      // A dev-mode id is a custom component's, a separate sequence that
+      // collides with no-code statement ids, so it is never sent as
+      // strategy_statement_id. The rest is what a dev-mode cloud job sends.
+      apiParams.strategy_type = "dev_mode"
+      apiParams.custom_strategy_id = Number(parsedStatement?.custom_strategy_id || parsedStatement?.id || strategy_id)
+      if (storedOptimisationForm) {
+        apiParams.optimisation_form = optimisationFormPayload(storedOptimisationForm, true, hyperParameters)
+      }
+      apiParams.trading_type = devModeTradingType()
+      apiParams.data_mapping = normalizeDataMapping(parsedStatement?.data_mapping)
+      const isoRange = toIsoDateRange(dateRange)
+      if (isoRange) Object.assign(apiParams, isoRange)
+    } else if (strategy_id && !isNaN(Number(strategy_id))) {
+      apiParams.strategy_statement_id = Number(strategy_id)
+    }
+
+    if (useMetaAPI) {
+      const symbol = metaAPIConfig?.symbol || "XAUUSD"
+      const token = process.env.NEXT_PUBLIC_METAAPI_ACCESS_TOKEN || ""
+      const accountId = process.env.NEXT_PUBLIC_METAAPI_ACCOUNT_ID || ""
+
+      console.log("🔍 Using trading symbol for MetaAPI walk forward optimization:", symbol)
+      console.log("🔍 MetaAPI Token available:", !!token)
+      console.log("🔍 MetaAPI Account ID available:", !!accountId)
+
+      if (!token || !accountId) {
+        showToast("MetaAPI credentials not configured. Please check environment variables.", 'error')
+        return
+      }
+
+      apiParams.metaapi_token = token
+      apiParams.metaapi_account_id = accountId
+      apiParams.symbol = symbol
+    } else {
+      apiParams.files = timeframeFiles
+    }
+
+    await submitLocalWalkForward(apiParams)
   }
 
   const cancelWalkForward = () => {
@@ -4191,6 +4319,12 @@ export default function StrategyTestingPage() {
   const [showCostDialog, setShowCostDialog] = useState(false)
   const [optimizationType, setOptimizationType] = useState<'regular' | 'walk_forward'>('regular')
   const [isCreatingOptimizationJob, setIsCreatingOptimizationJob] = useState(false)
+  const [longRunConfirm, setLongRunConfirm] = useState<{
+    message: string
+    estimate: WalkForwardEstimate | null
+    onConfirm: () => Promise<void>
+  } | null>(null)
+  const [isConfirmingLongRun, setIsConfirmingLongRun] = useState(false)
   const [dropletJobId, setDropletJobId] = useState<number | null>(null)
   const [dropletJobStatus, setDropletJobStatus] = useState<string>("")
   const [dropletJobResults, setDropletJobResults] = useState<any>(null)
@@ -4489,176 +4623,10 @@ export default function StrategyTestingPage() {
     }
   }
 
-  /**
-   * Step 2 & 3: Handle cost confirmation and create optimization job
-   */
-  const handleCostConfirmation = async () => {
-    setShowCostDialog(false)
-
-    if (!parsedStatement) {
-      showToast("Strategy statement is missing or not parsed!", 'error')
-      return
-    }
-
-    // Only check for files if NOT using MetaAPI
-    if (!useMetaAPI && requiredTimeframes.length > uploadedFiles.length) {
-      showToast("Not enough files uploaded for the required timeframes", 'error')
-      return
-    }
-
+  const submitOptimizationJob = async (apiParams: any) => {
     try {
       setIsCreatingOptimizationJob(true)
-      // Prepare files only if NOT using MetaAPI
-      let timeframeFiles: Record<string, File> = {}
 
-      if (!useMetaAPI) {
-        timeframeFiles = buildTimeframeFiles()
-      }
-
-      // Get optimisation form settings
-      const optimisationFormString = localStorage.getItem("optimisation_form")
-      let parametersObject: Record<string, any> = {}
-      let constraintsArray: string[] = []
-      let storedOptimisationForm: any = null
-
-      if (optimisationFormString) {
-        try {
-          const optimisationForm = JSON.parse(optimisationFormString)
-          storedOptimisationForm = optimisationForm
-          parametersObject = optimisationForm.Parameters || {}
-          constraintsArray = optimisationForm.Constraints || []
-
-          // Debug logging for parameters
-          console.log("🔍 Optimisation form loaded from localStorage:", optimisationForm)
-          console.log("🔍 Parameters object:", parametersObject)
-          console.log("🔍 Parameters keys:", Object.keys(parametersObject))
-
-          if (Object.keys(parametersObject).length === 0) {
-            console.warn("⚠️ WARNING: Parameters object is empty! User needs to configure optimization parameters in Advanced Settings.")
-            showToast("No optimization parameters configured. Please set parameters in Advanced Settings.", 'warning')
-          }
-        } catch (error) {
-          console.error("Error parsing optimisation_form from localStorage:", error)
-        }
-      } else {
-        console.warn("⚠️ WARNING: No optimisation_form found in localStorage!")
-        showToast("Optimization settings not found. Please configure parameters in Advanced Settings.", 'warning')
-      }
-
-      // Construct optimisation statement
-      const hyperParameters = {
-        population_size: Number(populationSize),
-        generations: Number(generations),
-        mutation_rate: Number(mutationRate),
-        tournament_size: Number(tournamentSize),
-      }
-
-      const misc = {
-        Algorithm: selectedAlgorithm,
-        Maximise: selectedMaximiseOption,
-        "Hyper-parameters": hyperParameters,
-      }
-
-      const optimiserParameters = {
-        Parameters: parametersObject,
-        Misc: misc,
-        Constraints: constraintsArray,
-      }
-
-      const optimisationStatement = {
-        ...parsedStatement,
-        optimisation_misc: misc,
-        optimiser_parameters: optimiserParameters,
-      }
-
-      // Validate strategy_id is available
-      if (!strategy_id || isNaN(Number(strategy_id))) {
-        throw new Error("Strategy ID is required to create an optimization job")
-      }
-
-      // Developer-Mode strategies are custom components, whose ids are a separate
-      // sequence from no-code strategies' and collide with them — say which this is.
-      const isCustomStrategyRun = parsedStatement?.is_custom_strategy ||
-        localStorage.getItem("is_custom_strategy") === "true"
-      const customStrategyId = parsedStatement?.custom_strategy_id || parsedStatement?.id || strategy_id
-
-      // Prepare API call parameters
-      // ❌ DO NOT send statement - backend fetches from database!
-      const apiParams: any = {
-        strategy_statement_id: Number(isCustomStrategyRun ? customStrategyId : strategy_id), // ✅ REQUIRED - backend fetches strategy from DB
-        type: optimizationType, // ✅ REQUIRED - 'regular' or 'walk_forward'
-      }
-      if (isCustomStrategyRun) {
-        apiParams.custom_strategy_id = Number(customStrategyId)
-        // The run's backtest settings and data binding, sent the way a
-        // dev-mode backtest sends them. Without them the droplet only gets
-        // what is saved on the strategy.
-        apiParams.statement = parsedStatement
-        apiParams.trading_type = devModeTradingType()
-        apiParams.data_mapping = normalizeDataMapping(parsedStatement?.data_mapping)
-        const isoRange = toIsoDateRange(dateRange)
-        if (isoRange) Object.assign(apiParams, isoRange)
-      }
-
-      // Without it a cloud run searched a built-in stop-loss/take-profit default.
-      if (storedOptimisationForm) {
-        apiParams.optimisation_form = optimisationFormPayload(
-          storedOptimisationForm, Boolean(isCustomStrategyRun), hyperParameters)
-      }
-
-      // Add walk forward settings if needed
-      if (optimizationType === 'walk_forward') {
-        const walkForwardSettingsString = localStorage.getItem("walk_forward_settings")
-        let walkForwardSettings = {
-          warmup_bars: 15,
-          lookback_bars: 1000,
-          validation_bars: 200,
-          anchor: true,
-        }
-
-        if (walkForwardSettingsString) {
-          try {
-            walkForwardSettings = JSON.parse(walkForwardSettingsString)
-          } catch (error) {
-            console.error("Error parsing walk forward settings:", error)
-          }
-        }
-
-        // Backend expects 'walk_forward_settings' (plural)
-        apiParams.walk_forward_settings = walkForwardSettings
-        console.log("🔍 Walk forward settings for droplet:", walkForwardSettings)
-      }
-
-      // Use MetaAPI or file upload based on the mode
-      if (useMetaAPI) {
-        // Use MetaAPI for optimization job
-        const symbol = metaAPIConfig?.symbol || "XAUUSD"
-        const token = process.env.NEXT_PUBLIC_METAAPI_ACCESS_TOKEN || ""
-        const accountId = process.env.NEXT_PUBLIC_METAAPI_ACCOUNT_ID || ""
-
-        console.log("🔍 Using trading symbol for MetaAPI optimization job:", symbol)
-        console.log("🔍 MetaAPI Token available:", !!token)
-        console.log("🔍 MetaAPI Account ID available:", !!accountId)
-
-        if (!token || !accountId) {
-          throw new Error("MetaAPI credentials not configured. Please check environment variables.")
-        }
-
-        apiParams.metaapi_token = token
-        apiParams.metaapi_account_id = accountId
-        apiParams.symbol = symbol
-      } else {
-        // Use file upload for optimization job
-        apiParams.files = timeframeFiles
-
-        // Add CSV file explicitly (use the first uploaded file)
-        const firstFile = Object.values(timeframeFiles)[0]
-        if (firstFile) {
-          apiParams.csvFile = firstFile
-        }
-      }
-
-      // Step 3: Create optimization job
       console.log("📤 Final API params being sent:", {
         ...apiParams,
         files: apiParams.files ? Object.keys(apiParams.files) : undefined,
@@ -4693,16 +4661,33 @@ export default function StrategyTestingPage() {
       setTimeout(() => {
         router.push(`/optimization-results?job_id=${jobIdentifier}&type=droplet`)
       }, 500)
-
     } catch (error: any) {
+      if (error?.status === 409 && error?.requires_confirmation) {
+        setLongRunConfirm({
+          message: error.message,
+          estimate: error.estimate ?? null,
+          onConfirm: async () => {
+            setLongRunConfirm(null)
+            await submitOptimizationJob({
+              ...apiParams,
+              confirm_long_run: true,
+              run_id: error.run_id,
+            })
+          },
+        })
+        return
+      }
+
       console.error("Error creating optimization job:", error)
 
-      // Error Handling: 403, 400, 500, Network errors
+      // Error Handling: 403, 400, 409 (without requires_confirmation), 500, Network errors
       // usefetch.js already redirects on 401; this branch handles 403 and any legacy 401 strings.
       if (error.message.includes('401') || error.message.includes('403') || error.message === 'Unauthorized') {
         showToast("Authentication failed. Please login again.", 'error')
         // Redirect to login
         router.push('/auth')
+      } else if (error.status === 409) {
+        showToast(error.message || "Run ID already in use", 'error')
       } else if (error.status === 400 || error.message.includes('400')) {
         // Check if this is a MetaAPI-related error
         const errorMessage = error.message || "Unknown error"
@@ -4766,6 +4751,132 @@ export default function StrategyTestingPage() {
       setIsCreatingOptimizationJob(false)
       setIsLoading2(false)
       optimisationRunIdRef.current = null
+    }
+  }
+
+  /**
+   * Step 2 & 3: Handle cost confirmation and create optimization job
+   */
+  const handleCostConfirmation = async () => {
+    setShowCostDialog(false)
+
+    if (!parsedStatement) {
+      showToast("Strategy statement is missing or not parsed!", 'error')
+      return
+    }
+
+    // Only check for files if NOT using MetaAPI
+    if (!useMetaAPI && requiredTimeframes.length > uploadedFiles.length) {
+      showToast("Not enough files uploaded for the required timeframes", 'error')
+      return
+    }
+
+    try {
+      // Prepare files only if NOT using MetaAPI
+      let timeframeFiles: Record<string, File> = {}
+
+      if (!useMetaAPI) {
+        timeframeFiles = buildTimeframeFiles()
+      }
+
+      // Get optimisation form settings
+      const {
+        walkForwardSettings,
+        storedOptimisationForm,
+        parametersObject,
+        hyperParameters,
+      } = readWalkForwardSettingsAndForm()
+
+      if (storedOptimisationForm) {
+        console.log("🔍 Optimisation form loaded from localStorage:", storedOptimisationForm)
+        console.log("🔍 Parameters object:", parametersObject)
+        console.log("🔍 Parameters keys:", Object.keys(parametersObject))
+
+        if (Object.keys(parametersObject).length === 0) {
+          console.warn("⚠️ WARNING: Parameters object is empty! User needs to configure optimization parameters in Advanced Settings.")
+          showToast("No optimization parameters configured. Please set parameters in Advanced Settings.", 'warning')
+        }
+      } else {
+        console.warn("⚠️ WARNING: No optimisation_form found in localStorage!")
+        showToast("Optimization settings not found. Please configure parameters in Advanced Settings.", 'warning')
+      }
+
+      // Validate strategy_id is available
+      if (!strategy_id || isNaN(Number(strategy_id))) {
+        throw new Error("Strategy ID is required to create an optimization job")
+      }
+
+      // Developer-Mode strategies are custom components, whose ids are a separate
+      // sequence from no-code strategies' and collide with them — say which this is.
+      const isCustomStrategyRun = parsedStatement?.is_custom_strategy ||
+        localStorage.getItem("is_custom_strategy") === "true"
+      const customStrategyId = parsedStatement?.custom_strategy_id || parsedStatement?.id || strategy_id
+
+      // Prepare API call parameters
+      // ❌ DO NOT send statement - backend fetches from database!
+      const apiParams: any = {
+        strategy_statement_id: Number(isCustomStrategyRun ? customStrategyId : strategy_id), // ✅ REQUIRED - backend fetches strategy from DB
+        type: optimizationType, // ✅ REQUIRED - 'regular' or 'walk_forward'
+      }
+      if (isCustomStrategyRun) {
+        apiParams.custom_strategy_id = Number(customStrategyId)
+        // The run's backtest settings and data binding, sent the way a
+        // dev-mode backtest sends them. Without them the droplet only gets
+        // what is saved on the strategy.
+        apiParams.statement = parsedStatement
+        apiParams.trading_type = devModeTradingType()
+        apiParams.data_mapping = normalizeDataMapping(parsedStatement?.data_mapping)
+        const isoRange = toIsoDateRange(dateRange)
+        if (isoRange) Object.assign(apiParams, isoRange)
+      }
+
+      // Without it a cloud run searched a built-in stop-loss/take-profit default.
+      if (storedOptimisationForm) {
+        apiParams.optimisation_form = optimisationFormPayload(
+          storedOptimisationForm, Boolean(isCustomStrategyRun), hyperParameters)
+      }
+
+      // Add walk forward settings if needed
+      if (optimizationType === 'walk_forward') {
+        // Backend expects 'walk_forward_settings' (plural)
+        apiParams.walk_forward_settings = walkForwardSettings
+        console.log("🔍 Walk forward settings for droplet:", walkForwardSettings)
+      }
+
+      // Use MetaAPI or file upload based on the mode
+      if (useMetaAPI) {
+        // Use MetaAPI for optimization job
+        const symbol = metaAPIConfig?.symbol || "XAUUSD"
+        const token = process.env.NEXT_PUBLIC_METAAPI_ACCESS_TOKEN || ""
+        const accountId = process.env.NEXT_PUBLIC_METAAPI_ACCOUNT_ID || ""
+
+        console.log("🔍 Using trading symbol for MetaAPI optimization job:", symbol)
+        console.log("🔍 MetaAPI Token available:", !!token)
+        console.log("🔍 MetaAPI Account ID available:", !!accountId)
+
+        if (!token || !accountId) {
+          throw new Error("MetaAPI credentials not configured. Please check environment variables.")
+        }
+
+        apiParams.metaapi_token = token
+        apiParams.metaapi_account_id = accountId
+        apiParams.symbol = symbol
+      } else {
+        // Use file upload for optimization job
+        apiParams.files = timeframeFiles
+
+        // Add CSV file explicitly (use the first uploaded file)
+        const firstFile = Object.values(timeframeFiles)[0]
+        if (firstFile) {
+          apiParams.csvFile = firstFile
+        }
+      }
+
+      // Step 3: Create optimization job
+      await submitOptimizationJob(apiParams)
+    } catch (error: any) {
+      console.error("Error preparing optimization job:", error)
+      showToast(error?.message || "Failed to prepare optimization job", 'error')
     }
   }
 
@@ -6734,6 +6845,28 @@ export default function StrategyTestingPage() {
                 onClose={() => setShowCostDialog(false)}
                 onConfirm={handleCostConfirmation}
                 optimizationType={optimizationType}
+                fetchWalkForwardEstimate={
+                  optimizationType === 'walk_forward' ? fetchWalkForwardEstimateForDialog : undefined
+                }
+              />
+              <WalkForwardConfirmDialog
+                isOpen={Boolean(longRunConfirm)}
+                errorMessage={longRunConfirm?.message || ""}
+                estimate={longRunConfirm?.estimate ?? null}
+                isSubmitting={isConfirmingLongRun}
+                onCancel={() => {
+                  if (!isConfirmingLongRun) setLongRunConfirm(null)
+                }}
+                onConfirm={async () => {
+                  if (!longRunConfirm) return
+                  const confirmAction = longRunConfirm.onConfirm
+                  setIsConfirmingLongRun(true)
+                  try {
+                    await confirmAction()
+                  } finally {
+                    setIsConfirmingLongRun(false)
+                  }
+                }}
               />
               <OptimizationCostDialog
                 isOpen={showRobustCostDialog}

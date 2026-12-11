@@ -1,8 +1,9 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { X } from 'lucide-react'
+import { AlertTriangle, X } from 'lucide-react'
 import { getOptimizationCosts } from '@/app/AllApiCalls'
+import { WalkForwardEstimateDetails, type WalkForwardEstimate } from './walk-forward-confirm-dialog'
 
 interface OptimizationCostDialogProps {
   isOpen: boolean
@@ -13,6 +14,8 @@ interface OptimizationCostDialogProps {
   timeBudgetSeconds?: number
   /** Shown under the quote, e.g. what the run does and doesn't include. */
   notes?: string[]
+  /** Walk-forward only: fetches /api/walk-forward-estimate/ before submit. */
+  fetchWalkForwardEstimate?: () => Promise<WalkForwardEstimate | null>
 }
 
 interface CostInfo {
@@ -45,16 +48,40 @@ export const OptimizationCostDialog: React.FC<OptimizationCostDialogProps> = ({
   optimizationType,
   timeBudgetSeconds,
   notes,
+  fetchWalkForwardEstimate,
 }) => {
   const [costs, setCosts] = useState<CostEstimate | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>('')
+  const [wfEstimate, setWfEstimate] = useState<WalkForwardEstimate | null>(null)
+  const [wfEstimateLoading, setWfEstimateLoading] = useState(false)
 
   useEffect(() => {
-    if (isOpen) {
-      loadCosts()
+    if (!isOpen) return
+    loadCosts()
+    if (optimizationType === 'walk_forward' && fetchWalkForwardEstimate) {
+      let cancelled = false
+      setWfEstimate(null)
+      setWfEstimateLoading(true)
+      fetchWalkForwardEstimate()
+        .then((est) => {
+          if (!cancelled) setWfEstimate(est ?? null)
+        })
+        .catch((err) => {
+          console.warn('Walk-forward estimate failed:', err)
+          if (!cancelled) setWfEstimate(null)
+        })
+        .finally(() => {
+          if (!cancelled) setWfEstimateLoading(false)
+        })
+      return () => {
+        cancelled = true
+      }
+    } else {
+      setWfEstimate(null)
+      setWfEstimateLoading(false)
     }
-  }, [isOpen, timeBudgetSeconds])
+  }, [isOpen, timeBudgetSeconds, optimizationType])
 
   const loadCosts = async () => {
     try {
@@ -179,6 +206,24 @@ export const OptimizationCostDialog: React.FC<OptimizationCostDialogProps> = ({
               <ul className="bg-[#141721] rounded-lg p-3 space-y-1 text-sm text-gray-300 list-disc list-inside">
                 {notes.map((note) => <li key={note}>{note}</li>)}
               </ul>
+            )}
+
+            {optimizationType === 'walk_forward' && wfEstimateLoading && (
+              <div className="bg-[#141721] rounded-lg p-3 text-xs text-gray-400">
+                Checking walk-forward runtime estimate...
+              </div>
+            )}
+
+            {optimizationType === 'walk_forward' && wfEstimate && (
+              <div className="space-y-3">
+                <WalkForwardEstimateDetails estimate={wfEstimate} />
+                {wfEstimate.warning && (
+                  <div className="bg-yellow-900/60 border border-yellow-600 rounded-lg p-3 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+                    <p className="text-yellow-100 text-sm whitespace-pre-line">{wfEstimate.warning}</p>
+                  </div>
+                )}
+              </div>
             )}
 
             <div className="bg-yellow-900 border border-yellow-700 rounded-lg p-3">

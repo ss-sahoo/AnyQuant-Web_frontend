@@ -592,6 +592,13 @@ export const runOptimisation = async ({
     formData.append("wait", "true")
   }
 
+  if (run_id) {
+    formData.append("run_id", String(run_id))
+  }
+  if (confirm_long_run) {
+    formData.append("confirm_long_run", "true")
+  }
+
   // MetaAPI mode: attach MetaAPI credentials
   if (isMetaAPIMode) {
     formData.append("metaapi_token", metaapi_token)
@@ -680,8 +687,11 @@ export const pollJobStatus = (runId, { intervalMs = 3000, onStatus } = {}) => {
           resolve(data)
         } else if (data.status === "failed") {
           clearInterval(intervalId)
-          // A cloud job reports its failure as error_message.
-          reject(new Error(data.error || data.error_message || data.message || "Job failed"))
+          // A cloud job reports its failure as error_message; attach the full
+          // payload so walk-forward callers can still read `search_result`.
+          const err = new Error(data.error || data.error_message || data.message || "Job failed")
+          err.data = data
+          reject(err)
         } else if (data.status === "cancelled") {
           clearInterval(intervalId)
           reject(new Error("cancelled"))
@@ -1426,6 +1436,8 @@ export const downloadOptimizationZip = async (jobRef) => {
  * @param {string|null} [params.metaapi_token] - MetaAPI token (for MetaAPI mode)
  * @param {string|null} [params.metaapi_account_id] - MetaAPI account ID (for MetaAPI mode)
  * @param {string|null} [params.symbol] - Trading symbol (for MetaAPI mode)
+ * @param {string|null} [params.run_id] - Optional run_id (required when confirming a 409 long run)
+ * @param {boolean} [params.confirm_long_run] - True after user confirms a 409 long-run warning
  */
 export const runWalkForwardOptimisation = async ({
   statement,
@@ -1444,6 +1456,8 @@ export const runWalkForwardOptimisation = async ({
   data_mapping = null,
   start_date = null,
   end_date = null,
+  run_id = null,
+  confirm_long_run = false,
 }) => {
   // Validate input: either files OR MetaAPI credentials must be provided
   const isMetaAPIMode = metaapi_token && metaapi_account_id && symbol;
@@ -1508,6 +1522,13 @@ export const runWalkForwardOptimisation = async ({
     formData.append("wait", "true")
   }
 
+  if (run_id) {
+    formData.append("run_id", String(run_id))
+  }
+  if (confirm_long_run) {
+    formData.append("confirm_long_run", "true")
+  }
+
   // MetaAPI mode: attach MetaAPI credentials
   if (isMetaAPIMode) {
     formData.append("metaapi_token", metaapi_token)
@@ -1542,9 +1563,16 @@ export const runWalkForwardOptimisation = async ({
     })
 
     if (!response.ok) {
-      const error = await response.json()
-      console.error('🔍 Walk Forward Optimisation Backend Error:', error);
-      throw new Error(error?.error || "Failed to start walk forward optimisation")
+      const errorData = await response.json().catch(() => ({}))
+      console.error('🔍 Walk Forward Optimisation Backend Error:', errorData);
+      const error = new Error(errorData?.error || errorData?.detail || "Failed to start walk forward optimisation")
+      error.status = response.status
+      if (response.status === 409 && errorData?.requires_confirmation) {
+        error.requires_confirmation = true
+        error.estimate = errorData.estimate ?? null
+        error.run_id = errorData.run_id ?? null
+      }
+      throw error
     }
     const data = await response.json();
     console.log("✅ Walk Forward Optimisation response:", data);
@@ -1553,6 +1581,89 @@ export const runWalkForwardOptimisation = async ({
     console.error("❌ Walk Forward Optimisation request failed:", err);
     throw err;
   }
+};
+
+/**
+ * Estimate walk-forward runtime, folds, and any long-run warning before submit.
+ * Endpoint: POST /api/walk-forward-estimate/
+ * Returns { requires_confirmation, warning, limit_seconds, stops_at_seconds,
+ *   folds, evaluations_per_fold, backtests, bars, estimated_seconds }.
+ */
+export const getWalkForwardEstimate = async ({
+  statement = null,
+  strategy_statement_id = null,
+  strategy_type = null,
+  custom_strategy_id = null,
+  optimisation_form = null,
+  walk_forward_settings = null,
+  walk_forward_setting = null,
+  trading_type = null,
+  data_mapping = null,
+  start_date = null,
+  end_date = null,
+  files = null,
+  metaapi_token = null,
+  metaapi_account_id = null,
+  symbol = null,
+  execution = null,
+} = {}) => {
+  const formData = new FormData();
+
+  if (statement) formData.append("statement", JSON.stringify(statement));
+  if (strategy_statement_id != null) formData.append("strategy_statement_id", String(strategy_statement_id));
+  if (strategy_type) formData.append("strategy_type", strategy_type);
+  if (custom_strategy_id != null) formData.append("custom_strategy_id", String(custom_strategy_id));
+  if (optimisation_form) formData.append("optimisation_form", JSON.stringify(optimisation_form));
+
+  const wfSettings = walk_forward_settings || walk_forward_setting;
+  if (wfSettings) {
+    const serialized = JSON.stringify(wfSettings);
+    formData.append("walk_forward_settings", serialized);
+    formData.append("walk_forward_setting", serialized);
+  }
+
+  if (trading_type) {
+    for (const [key, value] of Object.entries(trading_type)) {
+      if (value != null && value !== "") formData.append(key, String(value));
+    }
+  }
+  if (data_mapping && data_mapping.length > 0) {
+    formData.append("data_mapping", JSON.stringify(data_mapping));
+  }
+  if (start_date && end_date) {
+    formData.append("start_date", start_date);
+    formData.append("end_date", end_date);
+  }
+  if (execution) {
+    formData.append("execution", execution);
+  }
+
+  const isMetaAPIMode = metaapi_token && metaapi_account_id && symbol;
+  if (isMetaAPIMode) {
+    formData.append("metaapi_token", metaapi_token);
+    formData.append("metaapi_account_id", metaapi_account_id);
+    formData.append("symbol", symbol);
+  }
+
+  if (files && Object.keys(files).length > 0) {
+    for (const [timeframe, file] of Object.entries(files)) {
+      formData.append(timeframe, file);
+    }
+  }
+
+  const response = await Fetch("/api/walk-forward-estimate/", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(errorData?.error || errorData?.detail || "Failed to estimate walk-forward run");
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
 };
 
 export const getWalkForwardOptimizationResults = async (params = {}) => {
@@ -1725,6 +1836,8 @@ export const getOptimizationCosts = async ({ time_budget_seconds = null } = {}) 
  * @param {Object|null} [params.trading_type] - Developer-Mode only: flat execution settings, as for runBacktest
  * @param {string|null} [params.start_date] - Developer-Mode only: window start (ISO), sent with end_date
  * @param {string|null} [params.end_date] - Developer-Mode only: window end (ISO), sent with start_date
+ * @param {string|null} [params.run_id] - Optional run_id (required when confirming a 409 long run)
+ * @param {boolean} [params.confirm_long_run] - True after user confirms a 409 long-run warning
  */
 export const createOptimizationJob = async ({
   strategy_statement_id, // REQUIRED - backend fetches strategy from DB
@@ -1741,7 +1854,9 @@ export const createOptimizationJob = async ({
   data_mapping = null,
   trading_type = null,
   start_date = null,
-  end_date = null
+  end_date = null,
+  run_id = null,
+  confirm_long_run = false,
 }) => {
   // Validate required parameters
   if (!strategy_statement_id) {
@@ -1816,6 +1931,13 @@ export const createOptimizationJob = async ({
     console.log("📋 Walk forward settings attached:", JSON.stringify(walk_forward_settings));
   }
 
+  if (run_id) {
+    formData.append("run_id", String(run_id));
+  }
+  if (confirm_long_run) {
+    formData.append("confirm_long_run", "true");
+  }
+
   // MetaAPI mode: attach MetaAPI credentials
   if (isMetaAPIMode) {
     formData.append("metaapi_token", metaapi_token);
@@ -1852,13 +1974,18 @@ export const createOptimizationJob = async ({
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
+      const errorData = await response.json().catch(() => ({}));
       console.error('🔍 Optimization Job Backend Error:', errorData);
       // A dev-mode settings check answers with field errors and no `error` key.
       const error = new Error(errorData.error || errorData.detail || JSON.stringify(errorData) || "Failed to create optimization job");
       // The message is the backend's own and carries no status, so the caller
       // could not tell a 400 from a network failure without this.
       error.status = response.status;
+      if (response.status === 409 && errorData?.requires_confirmation) {
+        error.requires_confirmation = true;
+        error.estimate = errorData.estimate ?? null;
+        error.run_id = errorData.run_id ?? null;
+      }
       throw error;
     }
 

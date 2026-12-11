@@ -13,6 +13,12 @@ import { CopyToDefaultsButton } from '@/components/copy-to-defaults-button';
 import { extractParameterSet, type ParameterSet } from '@/lib/apply-optimised-parameters';
 import { runCostTimingFromJob, runCostTimingFromLocal } from '@/lib/run-cost-timing';
 import { getApiBase } from '@/lib/api-base';
+import {
+  WalkForwardFailurePanel,
+  hasSearchResult,
+  isFailedWalkForward,
+  isUnconfirmedWalkForwardError,
+} from '@/components/walk-forward-failure-panel';
 
 // Why a backtest of a copied fold set won't match the fold's row.
 const FOLD_COPY_NOTE =
@@ -87,7 +93,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
   // Debug: Log the entire result structure to understand how plots are stored
   useEffect(() => {
     const loadPlotsForResult = async () => {
-      if (result) {
+      if (result && !isFailedWalkForward(result)) {
         console.log('🔍 DEBUG: Full result structure:', result);
         console.log('🔍 DEBUG: Looking for plot fields...');
         
@@ -301,12 +307,16 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
     );
   };
   const latestFoldIdx = foldResults.length - 1;
+  const isFailed = isFailedWalkForward(result);
+  const failedWithSearchResult = isFailed && hasSearchResult(result);
+  const failedUnconfirmed = isUnconfirmedWalkForwardError(result);
+  const hideHypothesisAndFolds = isFailed && (failedWithSearchResult || failedUnconfirmed || foldResults.length === 0);
 
   return (
     <div>
       <div className="pb-4 flex justify-end gap-2">
         {/* Debug button to manually load plots */}
-        {result && (result.walkforward_optimization_id || result.optimization_id) && (
+        {!isFailed && result && (result.walkforward_optimization_id || result.optimization_id) && (
           <button 
             onClick={async () => {
               const optimizationId = result.walkforward_optimization_id || result.optimization_id;
@@ -345,7 +355,9 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
       {/* Results Tab */}
       {section === 'results' && (
         <>
-          <WalkForwardInterpretation result={result} />
+          <WalkForwardFailurePanel result={result} />
+
+          {!hideHypothesisAndFolds && <WalkForwardInterpretation result={result} />}
 
           {/* Summary Stats */}
           <div className="mb-8">
@@ -366,32 +378,38 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                 <div className="text-gray-400 text-sm mb-2">Execution Time</div>
                 <div className="text-white font-semibold">{result.execution_time ?? result.execution_time_seconds ?? '-'}s</div>
               </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">z-statistic</div>
-                <div className="text-white font-semibold">
-                  {result.z_statistic !== undefined && result.z_statistic !== null 
-                    ? result.z_statistic.toFixed(4) 
-                    : 'N/A'}
+              {!hideHypothesisAndFolds && (
+                <>
+                  <div className="bg-[#141721] rounded-lg p-4">
+                    <div className="text-gray-400 text-sm mb-2">z-statistic</div>
+                    <div className="text-white font-semibold">
+                      {result.z_statistic !== undefined && result.z_statistic !== null 
+                        ? result.z_statistic.toFixed(4) 
+                        : 'N/A'}
+                    </div>
+                  </div>
+                  <div className="bg-[#141721] rounded-lg p-4">
+                    <div className="text-gray-400 text-sm mb-2">p-value</div>
+                    <div className="text-white font-semibold">
+                      {result.p_value !== undefined && result.p_value !== null 
+                        ? result.p_value.toFixed(4) 
+                        : 'N/A'}
+                    </div>
+                  </div>
+                  <div className="bg-[#141721] rounded-lg p-4">
+                    <div className="text-gray-400 text-sm mb-2">Hypothesis Decision</div>
+                    <div className="text-white font-semibold">
+                      {result.hypothesis_decision || 'N/A'}
+                    </div>
+                  </div>
+                </>
+              )}
+              {result.message && (!isFailed || result.message !== result.error_message) && (
+                <div className="bg-[#141721] rounded-lg p-4">
+                  <div className="text-gray-400 text-sm mb-2">Message</div>
+                  <div className="text-white font-semibold">{result.message}</div>
                 </div>
-              </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">p-value</div>
-                <div className="text-white font-semibold">
-                  {result.p_value !== undefined && result.p_value !== null 
-                    ? result.p_value.toFixed(4) 
-                    : 'N/A'}
-                </div>
-              </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">Hypothesis Decision</div>
-                <div className="text-white font-semibold">
-                  {result.hypothesis_decision || 'N/A'}
-                </div>
-              </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">Message</div>
-                <div className="text-white font-semibold">{result.message}</div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -418,30 +436,32 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
           )}
 
           {/* Average Performance */}
-          <div className="mb-8">
-            <div className="mb-4 text-lg font-semibold text-[#85e1fe]">Average Performance</div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">Avg Training Equity</div>
-                <div className="text-white font-semibold">${formatNumber(result.avg_training_equity)}</div>
-              </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">Avg Validation Equity</div>
-                <div className="text-white font-semibold">${formatNumber(result.avg_validation_equity)}</div>
-              </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">Avg Training Return</div>
-                <div className="text-white font-semibold">{formatPercent(result.avg_training_return)}</div>
-              </div>
-              <div className="bg-[#141721] rounded-lg p-4">
-                <div className="text-gray-400 text-sm mb-2">Avg Validation Return</div>
-                <div className="text-white font-semibold">{formatPercent(result.avg_validation_return)}</div>
+          {!hideHypothesisAndFolds && (
+            <div className="mb-8">
+              <div className="mb-4 text-lg font-semibold text-[#85e1fe]">Average Performance</div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="bg-[#141721] rounded-lg p-4">
+                  <div className="text-gray-400 text-sm mb-2">Avg Training Equity</div>
+                  <div className="text-white font-semibold">${formatNumber(result.avg_training_equity)}</div>
+                </div>
+                <div className="bg-[#141721] rounded-lg p-4">
+                  <div className="text-gray-400 text-sm mb-2">Avg Validation Equity</div>
+                  <div className="text-white font-semibold">${formatNumber(result.avg_validation_equity)}</div>
+                </div>
+                <div className="bg-[#141721] rounded-lg p-4">
+                  <div className="text-gray-400 text-sm mb-2">Avg Training Return</div>
+                  <div className="text-white font-semibold">{formatPercent(result.avg_training_return)}</div>
+                </div>
+                <div className="bg-[#141721] rounded-lg p-4">
+                  <div className="text-gray-400 text-sm mb-2">Avg Validation Return</div>
+                  <div className="text-white font-semibold">{formatPercent(result.avg_validation_return)}</div>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Fold Results Table - Matching PreviousOptimisationView style */}
-          {foldResults.length > 0 && (
+          {!hideHypothesisAndFolds && foldResults.length > 0 && (
             <div className="mb-8">
               <div className="mb-4 text-lg font-semibold text-[#85e1fe]">Fold Results</div>
               {onCopyParameters && (
@@ -533,7 +553,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
           )}
 
           {/* Optimized Parameters per Fold */}
-          {folds.length > 0 && (
+          {!hideHypothesisAndFolds && folds.length > 0 && (
             <div className="mb-8">
               <div className="mb-4 text-lg font-semibold text-[#85e1fe]">Optimized Parameters per Fold</div>
               <div className="overflow-x-auto">
@@ -854,6 +874,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
       {section === 'report' && (
         <div>
           <div className="mb-6 text-2xl font-bold text-[#85e1fe] text-center">Walk Forward Analysis Report</div>
+          <WalkForwardFailurePanel result={result} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Column 1 */}
             <div>
@@ -861,18 +882,22 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                 {[
                   ['Status', result.status],
                   ['Execution Time', `${result.execution_time ?? result.execution_time_seconds ?? '-'}s`],
-                  ['z-statistic', result.z_statistic],
-                  ['p-value', result.p_value],
-                  ['Hypothesis Decision', result.hypothesis_decision],
-                  ['Total Folds', foldResults.length],
-                  ['Total Generations', generations.length],
-                  ['Avg Training Equity', `$${formatNumber(result.avg_training_equity)}`],
-                  ['Avg Validation Equity', `$${formatNumber(result.avg_validation_equity)}`],
-                  ['Avg Training Return', formatPercent(result.avg_training_return)],
+                  ...(!hideHypothesisAndFolds
+                    ? [
+                        ['z-statistic', result.z_statistic],
+                        ['p-value', result.p_value],
+                        ['Hypothesis Decision', result.hypothesis_decision],
+                        ['Total Folds', foldResults.length],
+                        ['Total Generations', generations.length],
+                        ['Avg Training Equity', `$${formatNumber(result.avg_training_equity)}`],
+                        ['Avg Validation Equity', `$${formatNumber(result.avg_validation_equity)}`],
+                        ['Avg Training Return', formatPercent(result.avg_training_return)],
+                      ]
+                    : []),
                 ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between border-b border-gray-800 py-1 text-sm">
+                  <div key={String(label)} className="flex justify-between border-b border-gray-800 py-1 text-sm">
                     <span className="text-gray-400">{label}</span>
-                    <span className="text-white font-semibold">{value}</span>
+                    <span className="text-white font-semibold">{value ?? '-'}</span>
                   </div>
                 ))}
               </div>
@@ -883,18 +908,25 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                 {[
                   ['Message', result.message],
                   ['Walk Forward ID', result.walkforward_optimization_id],
-                  ['Best Fold', foldResults.length > 0 ? '1' : 'N/A'],
-                  ['Average Parameters', folds.length > 0 ? Object.keys(folds[0]).length : 'N/A'],
-                  ['Optimization Algorithm', 'Genetic Algorithm'],
-                  ['Validation Method', 'Walk Forward'],
-                  ['Statistical Significance', result.p_value < 0.05 ? 'Significant' : 'Not Significant'],
-                  ['Avg Validation Return', formatPercent(result.avg_validation_return)],
-                  ['Avg Training Sharpe', formatNumber(result.avg_training_sharpe)],
-                  ['Avg Validation Sharpe', formatNumber(result.avg_validation_sharpe)],
+                  ...(!hideHypothesisAndFolds
+                    ? [
+                        ['Best Fold', foldResults.length > 0 ? '1' : 'N/A'],
+                        ['Average Parameters', folds.length > 0 ? Object.keys(folds[0]).length : 'N/A'],
+                        ['Optimization Algorithm', 'Genetic Algorithm'],
+                        ['Validation Method', 'Walk Forward'],
+                        [
+                          'Statistical Significance',
+                          typeof result.p_value === 'number' && result.p_value < 0.05 ? 'Significant' : 'Not Significant',
+                        ],
+                        ['Avg Validation Return', formatPercent(result.avg_validation_return)],
+                        ['Avg Training Sharpe', formatNumber(result.avg_training_sharpe)],
+                        ['Avg Validation Sharpe', formatNumber(result.avg_validation_sharpe)],
+                      ]
+                    : []),
                 ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between border-b border-gray-800 py-1 text-sm">
+                  <div key={String(label)} className="flex justify-between border-b border-gray-800 py-1 text-sm">
                     <span className="text-gray-400">{label}</span>
-                    <span className="text-white font-semibold">{value}</span>
+                    <span className="text-white font-semibold">{value ?? '-'}</span>
                   </div>
                 ))}
               </div>

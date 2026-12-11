@@ -22,6 +22,7 @@ import { OptimisationProgressPanel } from "@/components/optimisation-progress-pa
 import { RunCostSummary } from "@/components/run-cost-summary"
 import { OverfittingPanel } from "@/components/overfitting-panel"
 import { runCostTimingFromJob, runCostTimingFromLocal } from "@/lib/run-cost-timing"
+import { WalkForwardFailurePanel } from "@/components/walk-forward-failure-panel"
 
 const ACTIVE_STATUSES = ['pending', 'creating', 'creating_droplet', 'running']
 const FINISHED_STATUSES = ['completed', 'failed', 'cancelled', 'success']
@@ -222,6 +223,22 @@ function OptimizationResultsContent() {
         }
         setIsLoading(false)
       } else if (['failed', 'cancelled'].includes(normalizedStatus)) {
+        if (
+          normalizedStatus === 'failed' &&
+          isDroplet &&
+          (data.optimization_type === 'walk_forward' || data.type === 'Walk Forward Optimization')
+        ) {
+          const walkForwardId = [data.job_id, data.id, jobId].find(
+            (value) => value != null && /^\d+$/.test(String(value)),
+          )
+          if (walkForwardId != null) {
+            try {
+              setWalkForwardDetail(await getWalkForwardOptimizationResultDetail(walkForwardId, { throughDroplet: true }))
+            } catch (err) {
+              console.warn("Could not load failed walk forward details for job", walkForwardId, err)
+            }
+          }
+        }
         setError(data.error_message || `Optimization ${data.status}`)
         setIsLoading(false)
       }
@@ -709,12 +726,44 @@ function OptimizationResultsContent() {
             </div>
           )}
 
-          {/* Error Display */}
-          {error && (
+          {/* Error Display (walk-forward failures render WalkForwardFailurePanel below instead) */}
+          {error && !(isWalkForward && (jobData?.status || '').toLowerCase() === 'failed') && (
             <div className="mb-6 p-4 bg-red-900/20 border border-red-500 rounded-lg">
               <p className="text-red-400">{error}</p>
             </div>
           )}
+
+          {/* Failed Walk Forward Details (partial search_result or unconfirmed-results hint) */}
+          {jobData && isWalkForward && (jobData.status || '').toLowerCase() === 'failed' && (() => {
+            const wfFailure = {
+              ...jobData,
+              ...(walkForwardDetail || {}),
+              status: walkForwardDetail?.status || jobData.status,
+              error_message: walkForwardDetail?.error_message || jobData.error_message || error,
+              search_result:
+                walkForwardDetail?.search_result ??
+                jobData.search_result ??
+                jobData.results?.search_result ??
+                null,
+            }
+            const resultsId = jobData.job_id ?? jobData.id
+            return (
+              <div className="mb-6">
+                {resultsId != null && (
+                  <div className="flex justify-end mb-4">
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/walk-forward-results?id=${resultsId}&source=droplet`)}
+                      className="px-4 py-2 bg-[#85e1fe] text-black rounded-lg text-sm font-semibold hover:bg-[#6bcae2] transition-colors"
+                    >
+                      Open full walk-forward results
+                    </button>
+                  </div>
+                )}
+                <WalkForwardFailurePanel result={wfFailure} />
+              </div>
+            )
+          })()}
 
           {/* Loading State */}
           {isLoading && !optimisationResult && (
