@@ -5,6 +5,7 @@ import type React from "react"
 import { useState, useRef, useEffect } from "react"
 import { X } from "lucide-react"
 import { updateUserProfile } from "@/app/AllApiCalls"
+import { resolveBackendUrl } from "@/lib/api-base"
 
 interface EditProfileModalProps {
   userData: {
@@ -22,7 +23,9 @@ export function EditProfileModal({ userData, onClose, onSave }: EditProfileModal
   const [email, setEmail] = useState(userData.email)
   const [phone, setPhone] = useState(userData.phone)
   const [profileImage, setProfileImage] = useState<File | null>(null)
-  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(userData.profile_image || null)
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
+    resolveBackendUrl(userData.profile_image)
+  )
   const [removeImage, setRemoveImage] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 

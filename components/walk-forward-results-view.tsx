@@ -12,7 +12,7 @@ import { WalkForwardInterpretation } from '@/components/walk-forward-interpretat
 import { CopyToDefaultsButton } from '@/components/copy-to-defaults-button';
 import { extractParameterSet, type ParameterSet } from '@/lib/apply-optimised-parameters';
 import { runCostTimingFromJob, runCostTimingFromLocal } from '@/lib/run-cost-timing';
-import { getApiBase } from '@/lib/api-base';
+import { getApiBase, resolveBackendUrl } from '@/lib/api-base';
 import {
   WalkForwardFailurePanel,
   hasSearchResult,
@@ -157,6 +157,10 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
   }, [result]);
 
   const baseUrl = getApiBase()
+  const getAuthHeaders = (): HeadersInit => {
+    const authToken = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+  };
 
   // Function to load individual plot image via API
   const loadPlotImageViaAPI = async (optimizationId: number, plotType: string) => {
@@ -166,7 +170,9 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
     try {
       console.log(`🔄 Loading plot image: ${plotType} for optimization ID: ${optimizationId}`);
       
-      const response = await fetch(`${baseUrl}/api/walkforward-optimization-result/${optimizationId}/plot-image/${plotType}/`);
+      const response = await fetch(`${baseUrl}/api/walkforward-optimization-result/${optimizationId}/plot-image/${plotType}/`, {
+        headers: getAuthHeaders(),
+      });
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -176,9 +182,10 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
       console.log(`✅ Loaded plot image ${plotType}:`, data);
       
       if (data.image_url) {
+        const resolvedUrl = resolveBackendUrl(data.image_url) || data.image_url;
         setPlotImages(prev => ({
           ...prev,
-          [plotType]: data.image_url
+          [plotType]: resolvedUrl
         }));
       } else {
         throw new Error('No image_url found in response');
@@ -211,7 +218,9 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
     try {
       console.log('🔄 Fetching full result with plots for optimization ID:', optimizationId);
       
-      const response = await fetch(`${baseUrl}/api/walkforward-optimization-results/${optimizationId}/`);
+      const response = await fetch(`${baseUrl}/api/walkforward-optimization-results/${optimizationId}/`, {
+        headers: getAuthHeaders(),
+      });
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -225,7 +234,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
         const newPlotImages: { [key: string]: string } = {};
         Object.entries(data.plots).forEach(([plotType, plotData]: [string, any]) => {
           if (plotData && plotData.image_url) {
-            newPlotImages[plotType] = plotData.image_url;
+            newPlotImages[plotType] = resolveBackendUrl(plotData.image_url) || plotData.image_url;
           }
         });
         

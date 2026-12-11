@@ -4,7 +4,7 @@
 #
 # Usage:
 #   ./fix_local_address.sh local    # point repo at http://127.0.0.1:8000
-#   ./fix_local_address.sh server   # point repo at https://app.anyquant.co.uk
+#   ./fix_local_address.sh server   # point repo at https://api.anyquant.co.uk
 #   ./fix_local_address.sh          # auto-toggle to the opposite of current state
 #   ./fix_local_address.sh status   # show which mode the repo is currently in
 #
@@ -15,7 +15,7 @@
 
 set -e
 
-SERVER_URL="https://app.anyquant.co.uk"
+SERVER_URL="https://api.anyquant.co.uk"
 LOCAL_URL="http://127.0.0.1:8000"
 
 # Files with hardcoded backend URLs that need to be toggled.

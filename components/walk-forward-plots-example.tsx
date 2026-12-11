@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react';
+import { getApiBase, resolveBackendUrl } from '@/lib/api-base';
 
 interface WalkForwardPlotsExampleProps {
   optimizationId: number;
@@ -17,9 +18,13 @@ export default function WalkForwardPlotsExample({ optimizationId }: WalkForwardP
     setLoading(true);
     setError(null);
     
+    const baseUrl = getApiBase();
+    const authToken = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+
     try {
       console.log('Fetching full result for optimization ID:', optimizationId);
-      const response = await fetch(`/api/walkforward-optimization-results/${optimizationId}/`);
+      const response = await fetch(`${baseUrl}/api/walkforward-optimization-results/${optimizationId}/`, { headers });
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -32,8 +37,16 @@ export default function WalkForwardPlotsExample({ optimizationId }: WalkForwardP
       
       // Extract plot image URLs
       if (result.plots) {
-        setPlots(result.plots);
-        console.log('Extracted plots:', result.plots);
+        const resolvedPlots: { [key: string]: { image_url: string } } = {};
+        Object.entries(result.plots).forEach(([plotType, plotData]: [string, any]) => {
+          if (plotData?.image_url) {
+            resolvedPlots[plotType] = {
+              image_url: resolveBackendUrl(plotData.image_url) || plotData.image_url,
+            };
+          }
+        });
+        setPlots(resolvedPlots);
+        console.log('Extracted plots:', resolvedPlots);
       }
     } catch (err: any) {
       console.error('Error fetching full result:', err);
@@ -51,13 +64,17 @@ export default function WalkForwardPlotsExample({ optimizationId }: WalkForwardP
     const plotTypes = ['split_graph', 'equity_trend', 'return_trend', 'max_drawdown', 'sharpe_ratio', 'trades'];
     const newPlots: { [key: string]: { image_url: string } } = {};
     
+    const baseUrl = getApiBase();
+    const authToken = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+
     try {
       // Fetch all plots in parallel
       await Promise.all(
         plotTypes.map(async (plotType) => {
           try {
             console.log(`Fetching plot: ${plotType}`);
-            const response = await fetch(`/api/walkforward-optimization-result/${optimizationId}/plot-image/${plotType}/`);
+            const response = await fetch(`${baseUrl}/api/walkforward-optimization-result/${optimizationId}/plot-image/${plotType}/`, { headers });
             
             if (!response.ok) {
               console.warn(`Failed to fetch ${plotType}: ${response.status}`);
@@ -66,7 +83,7 @@ export default function WalkForwardPlotsExample({ optimizationId }: WalkForwardP
             
             const plotData = await response.json();
             if (plotData.image_url) {
-              newPlots[plotType] = { image_url: plotData.image_url };
+              newPlots[plotType] = { image_url: resolveBackendUrl(plotData.image_url) || plotData.image_url };
             }
           } catch (err) {
             console.warn(`Error fetching ${plotType}:`, err);

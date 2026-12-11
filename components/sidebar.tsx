@@ -6,18 +6,7 @@ import { Home, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState, useEffect } from "react"
 import { getUserProfile } from "@/app/AllApiCalls"
-import { getApiBase } from "@/lib/api-base"
-
-// Helper to ensure image URL is absolute
-const getAbsoluteImageUrl = (url: string | null | undefined): string | null => {
-  if (!url) return null
-  // If already absolute URL, return as is
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return url
-  }
-  // If relative URL, prefix the backend origin (empty = same origin)
-  return `${getApiBase()}${url.startsWith("/") ? url : `/${url}`}`
-}
+import { resolveBackendUrl } from "@/lib/api-base"
 
 interface SidebarProps {
   currentPage?: string
@@ -88,7 +77,7 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
             {userData.profile_image ? (
               <>
                 <img
-                  src={getAbsoluteImageUrl(userData.profile_image) || userData.profile_image}
+                  src={resolveBackendUrl(userData.profile_image) || userData.profile_image}
                   alt="Profile"
                   className="w-10 h-10 rounded-full object-cover mb-1 hover:scale-105 transition-transform border-2 border-[#6BCAE2]"
                   onError={(e) => {
@@ -137,7 +126,7 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
                 {userData.profile_image ? (
                   <>
                     <img
-                      src={getAbsoluteImageUrl(userData.profile_image) || userData.profile_image}
+                      src={resolveBackendUrl(userData.profile_image) || userData.profile_image}
                       alt="Profile"
                       className="w-12 h-12 rounded-full object-cover flex-shrink-0 border-2 border-[#6BCAE2]"
                       onError={(e) => {

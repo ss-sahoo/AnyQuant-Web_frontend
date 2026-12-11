@@ -71,6 +71,7 @@ import { mergeOptimisationForm } from "@/lib/optimisation-form-merge"
 import { findMissingOptimisationRanges, formatMissingRangeMessage } from "@/lib/optimisation-range-validation"
 import { formatOptimizationNumber, formatOptimizationPercent, formatOptimizationValue } from "@/lib/optimization-formatting"
 import { detectStrategyType, resolveCustomStrategyId } from "@/lib/builder-mode"
+import { resolveBackendUrl } from "@/lib/api-base"
 import { StrategyTab } from "@/components/strategy-tab"
 import { BacktestTab } from "@/components/backtest-tab"
 import { OptimisationTab } from "@/components/optimisation-tab"
@@ -4583,8 +4584,9 @@ export default function StrategyTestingPage() {
    * Open walk forward plot in new tab or display in iframe
    */
   const openWalkForwardPlot = (plotUrl: string, plotType: string) => {
-    console.log(`Opening ${plotType} plot: ${plotUrl}`)
-    window.open(plotUrl, '_blank')
+    const resolvedUrl = resolveBackendUrl(plotUrl) || plotUrl
+    console.log(`Opening ${plotType} plot: ${resolvedUrl}`)
+    window.open(resolvedUrl, '_blank')
   }
 
   /**

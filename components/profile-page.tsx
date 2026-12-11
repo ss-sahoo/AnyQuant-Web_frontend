@@ -8,18 +8,7 @@ import { ChangePasswordModal } from "@/components/change-password-modal"
 import { DeleteAccountModal } from "@/components/delete-account-modal"
 import { ArrowRight } from "lucide-react"
 import { getUserProfile } from "@/app/AllApiCalls"
-import { getApiBase } from "@/lib/api-base"
-
-// Helper to ensure image URL is absolute
-const getAbsoluteImageUrl = (url: string | null | undefined): string | null => {
-  if (!url) return null
-  // If already absolute URL, return as is
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return url
-  }
-  // If relative URL, prefix the backend origin (empty = same origin)
-  return `${getApiBase()}${url.startsWith("/") ? url : `/${url}`}`
-}
+import { resolveBackendUrl } from "@/lib/api-base"
 
 export function ProfilePage() {
   const [showEditModal, setShowEditModal] = useState(false)
@@ -100,7 +89,7 @@ export function ProfilePage() {
                 {userData.profile_image ? (
                   <>
                     <img
-                      src={getAbsoluteImageUrl(userData.profile_image) || userData.profile_image}
+                      src={resolveBackendUrl(userData.profile_image) || userData.profile_image}
                       alt="Profile"
                       className="w-32 h-32 rounded-full object-cover border-4 border-[#6BCAE2]"
                       onError={(e) => {

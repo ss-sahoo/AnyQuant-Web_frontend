@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { Fetch } from '@/app/usefetch'
 
 interface TradingTypeConfigProps {
   strategyId?: number | null
@@ -55,7 +56,7 @@ export default function TradingTypeConfig({
       setIsLoading(true)
       setError(null)
       
-      const response = await fetch('/api/trading-type-config/')
+      const response = await Fetch('/api/trading-type-config/', { method: 'GET' })
       if (!response.ok) {
         throw new Error('Failed to load default configuration')
       }
@@ -80,7 +81,7 @@ export default function TradingTypeConfig({
         throw new Error('Strategy ID is required to save configuration')
       }
 
-      const response = await fetch('/api/trading-type-config/', {
+      const response = await Fetch('/api/trading-type-config/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

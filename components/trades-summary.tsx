@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Download, BarChart3, TrendingUp, TrendingDown, DollarSign, Percent, AlertCircle } from 'lucide-react'
+import { resolveBackendUrl } from '@/lib/api-base'
 import { 
   parseTradesCSV, 
   calculateTradesSummary, 
@@ -94,7 +95,7 @@ export function TradesSummary({
 
   const handleDownload = () => {
     if (tradesCsvDownloadUrl) {
-      window.open(tradesCsvDownloadUrl, '_blank')
+      window.open(resolveBackendUrl(tradesCsvDownloadUrl) || tradesCsvDownloadUrl, '_blank')
     } else {
       // Fallback: create download from CSV data
       downloadCSV(tradesCsv, tradesCsvFilename || 'trades.csv')
