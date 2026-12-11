@@ -120,7 +120,16 @@ import { MetaAPIDebugModal } from "@/components/metaapi-debug-modal"
 import { CustomStrategyBacktestResults } from "@/components/custom-strategy-backtest-results"
 import { RunCostSummary } from "@/components/run-cost-summary"
 import { RobustOptimisationView, SimulationResultsView } from "@/components/simulation-results-view"
-import { ROBUST_BUDGET_MAX, ROBUST_BUDGET_MIN, type RobustOptimisationSettings } from "@/lib/robust-optimisation"
+import {
+  ROBUST_BUDGET_MAX,
+  ROBUST_BUDGET_MIN,
+  ROBUST_DEFAULT_INPUTS,
+  parseRobustInputs,
+  type RobustOptimisationInputs,
+  type RobustOptimisationSettings,
+} from "@/lib/robust-optimisation"
+import { MARKET_DEFAULT_INPUTS, parseMarketInputs, type MarketInputs, type MarketSpec } from "@/lib/market-spec"
+import { OverfittingPanel } from "@/components/overfitting-panel"
 import { SimulationHistoryList } from "@/components/simulation-history-list"
 import { WalkForwardResultsView } from "@/components/walk-forward-results-view"
 import { runCostTimingFromJob, runCostTimingFromLocal } from "@/lib/run-cost-timing"
@@ -505,6 +514,12 @@ export default function StrategyTestingPage() {
   // New states for OptimisationTab
   const [selectedMaximiseOption, setSelectedMaximiseOption] = useState<string>("")
   const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>("")
+  // Footer run buttons: Run Optimisation walks forward when checked; Run Market-Sim runs V2 when checked.
+  const [walkForwardEnabled, setWalkForwardEnabled] = useState(false)
+  const [marketSimV2Enabled, setMarketSimV2Enabled] = useState(false)
+  // Owned here, not in OptimisationTab, so the footer's Run Market-Sim can read them.
+  const [robustInputs, setRobustInputs] = useState<RobustOptimisationInputs>(ROBUST_DEFAULT_INPUTS)
+  const [marketInputs, setMarketInputs] = useState<MarketInputs>(MARKET_DEFAULT_INPUTS)
 
   // Add new states for optimisation result and heatmap
   const [optimisationResult, setOptimisationResult] = useState<any>(null)
@@ -522,6 +537,8 @@ export default function StrategyTestingPage() {
   }, [optimisationResult, walkForwardResult])
   const [isSimulationRunning, setIsSimulationRunning] = useState(false)
   const [showSimulationCostDialog, setShowSimulationCostDialog] = useState(false)
+  // The market the open cost dialog will start the Simulation Check with.
+  const [simulationMarket, setSimulationMarket] = useState<MarketSpec | null>(null)
   const [simulationProgress, setSimulationProgress] = useState<any>(null)
   // The run being polled. Polling stops as soon as this no longer matches,
   // so a cancel or a newer run silences a request already in flight.
@@ -3142,7 +3159,7 @@ export default function StrategyTestingPage() {
     return overrides
   }
 
-  const handleRunMarketSimulation = () => {
+  const handleRunMarketSimulation = (market: MarketSpec) => {
     if (!parsedStatement) {
       showToast("Strategy statement is missing or not parsed!", 'error')
       return
@@ -3163,6 +3180,7 @@ export default function StrategyTestingPage() {
     }
     // Checked before the cost dialog, as for a droplet optimisation: the run is
     // billed, so a request the backend would reject never gets that far.
+    setSimulationMarket(market)
     setShowSimulationCostDialog(true)
   }
 
@@ -3171,7 +3189,7 @@ export default function StrategyTestingPage() {
     if (!parsedStatement || isSimulationRunning) return
 
     try {
-      const params: any = { strategy_type: simulationStrategyType }
+      const params: any = { strategy_type: simulationStrategyType, market: simulationMarket }
       if (isDevModeStrategy) {
         params.custom_strategy_id = simulationStrategyId
         params.statement = devModeSimulationOverrides()
@@ -3297,6 +3315,31 @@ export default function StrategyTestingPage() {
     if (!hasCompleteOptimisationRanges(checkedRows)) return
     setRobustSettings(settings)
     setShowRobustCostDialog(true)
+  }
+
+  /** Footer Run Market-Sim: V1 checks one parameter set; V2 (checkbox) optimises on synthetic paths. */
+  const handleRunMarketSim = () => {
+    const marketParse = parseMarketInputs(marketInputs)
+    if (!marketParse.market) {
+      showToast(`Market settings (Optimisation tab): ${marketParse.error}`, 'error')
+      return
+    }
+    if (!marketSimV2Enabled) {
+      handleRunMarketSimulation(marketParse.market)
+      return
+    }
+    const robustParse = parseRobustInputs(robustInputs)
+    if (!robustParse.settings) {
+      showToast(`Market Simulation V2 settings (Optimisation tab): ${robustParse.error}`, 'error')
+      return
+    }
+    // The drift generator sets its own drift, so the engine refuses zero_drift with it.
+    const zeroDriftAllowed = marketInputs.generator !== "drift"
+    handleRunRobustOptimisation({
+      ...robustParse.settings,
+      zero_drift: zeroDriftAllowed && robustParse.settings.zero_drift,
+      market: marketParse.market,
+    })
   }
 
   /** Show a finished cloud optimisation job in the Results tab, as history opens one. */
@@ -5559,6 +5602,7 @@ export default function StrategyTestingPage() {
                                     section="results"
                                   />
                                 )}
+                                <OverfittingPanel overfitting={optimisationResult?.overfitting} />
                                 <div className="overflow-x-auto">
                                   {renderResultsTable(previewRows)}
                                 </div>
@@ -6344,17 +6388,15 @@ export default function StrategyTestingPage() {
                       setSelectedAlgorithm={setSelectedAlgorithm} // New prop
                       saveOptimisationInput={saveOptimisationInput} // API function for saving
                       parsedStatement={parsedStatement} // Strategy statement for API calls
-                      // Both kinds walk forward; each handler sends the dev-mode
-                      // fields for a code strategy, as its optimisation does.
-                      onRunWalkForwardOptimisation={() => handleWalkForwardOptimisation(false)}
-                      onRunWalkForwardOptimisationDroplets={() => handleOptimizationWithDroplets('walk_forward')}
-                      onCancelWalkForward={cancelWalkForward}
-                      isLoading3={isLoading3}
-                      onRunMarketSimulationV1={handleRunMarketSimulation}
-                      onCancelMarketSimulation={cancelMarketSimulation}
+                      walkForwardEnabled={walkForwardEnabled}
+                      setWalkForwardEnabled={setWalkForwardEnabled}
+                      marketSimV2Enabled={marketSimV2Enabled}
+                      setMarketSimV2Enabled={setMarketSimV2Enabled}
+                      robustInputs={robustInputs}
+                      setRobustInputs={setRobustInputs}
+                      marketInputs={marketInputs}
+                      setMarketInputs={setMarketInputs}
                       isMarketSimulationRunning={isSimulationRunning}
-                      onRunRobustOptimisation={handleRunRobustOptimisation}
-                      onCancelRobustOptimisation={cancelOptimisation}
                       isRobustOptimisationRunning={isRobustRunActive}
                     />
                   </>
@@ -6962,25 +7004,51 @@ export default function StrategyTestingPage() {
             {isLoading ? "Cancel Backtest" : "Run Backtest"}
           </button>
 
-          <button
-            onClick={isLoading2 ? () => cancelOptimisation() : () => handleOptimisation()}
-            className={`flex-1 h-11 border rounded-full transition-all text-sm font-medium ${(activeTab === 'optimisation' || activeTab === 'properties') && !isLoading2
-              ? "border-[#85e1fe] text-[#85e1fe] bg-[#85e1fe]/10 shadow-[0_0_15px_rgba(133,225,254,0.1)]"
-              : "border-white text-white hover:bg-white/10"
-              } ${isLoading2 ? "border-red-500 text-red-500 bg-red-500/10" : ""}`}
-          >
-            {isLoading2 ? "Cancel Legacy" : "Run Optimisation (Legacy)"}
-          </button>
-          <button
-            onClick={() => handleOptimizationWithDroplets('regular')}
-            disabled={isCreatingOptimizationJob || isLoading2}
-            className={`flex-1 h-11 border rounded-full transition-all text-sm font-medium ${(activeTab === 'optimisation' || activeTab === 'properties') && !isCreatingOptimizationJob
-              ? "border-purple-400 text-purple-400 bg-purple-400/10 shadow-[0_0_15px_rgba(192,132,252,0.1)]"
-              : "border-white text-white hover:bg-white/10"
-              } ${isCreatingOptimizationJob ? "border-yellow-500 text-yellow-500 bg-yellow-500/10" : ""} disabled:opacity-50`}
-          >
-            {isCreatingOptimizationJob ? "Creating Job..." : "Run Optimisation (Droplets)"}
-          </button>
+          {/* Run Optimisation: a cloud job, walk-forward when the Optimisation tab's checkbox is on.
+              A local run resumed after navigation (isLoading2 without V2, or isLoading3) cancels here. */}
+          {(() => {
+            const localRunActive = (isLoading2 && !isRobustRunActive) || isLoading3
+            return (
+              <button
+                onClick={
+                  isLoading3 ? () => cancelWalkForward()
+                    : localRunActive ? () => cancelOptimisation()
+                      : () => handleOptimizationWithDroplets(walkForwardEnabled ? 'walk_forward' : 'regular')
+                }
+                disabled={isCreatingOptimizationJob || isRobustRunActive}
+                className={`flex-1 h-11 border rounded-full transition-all text-sm font-medium ${(activeTab === 'optimisation' || activeTab === 'properties') && !isCreatingOptimizationJob && !localRunActive
+                  ? "border-[#85e1fe] text-[#85e1fe] bg-[#85e1fe]/10 shadow-[0_0_15px_rgba(133,225,254,0.1)]"
+                  : "border-white text-white hover:bg-white/10"
+                  } ${isCreatingOptimizationJob ? "border-yellow-500 text-yellow-500 bg-yellow-500/10" : ""} ${localRunActive ? "border-red-500 text-red-500 bg-red-500/10" : ""} disabled:opacity-50`}
+              >
+                {isCreatingOptimizationJob ? "Creating Job..."
+                  : isLoading3 ? "Cancel Walk Forward"
+                    : localRunActive ? "Cancel Optimisation"
+                      : walkForwardEnabled ? "Run Optimisation (Walk Forward)" : "Run Optimisation"}
+              </button>
+            )
+          })()}
+          {/* Run Market-Sim: V1, or V2 (robust optimisation) when the Optimisation tab's checkbox is on */}
+          {(() => {
+            const simRunActive = isSimulationRunning || isRobustRunActive
+            return (
+              <button
+                onClick={
+                  isSimulationRunning ? () => cancelMarketSimulation()
+                    : isRobustRunActive ? () => cancelOptimisation()
+                      : () => handleRunMarketSim()
+                }
+                className={`flex-1 h-11 border rounded-full transition-all text-sm font-medium ${(activeTab === 'optimisation' || activeTab === 'properties') && !simRunActive
+                  ? "border-purple-400 text-purple-400 bg-purple-400/10 shadow-[0_0_15px_rgba(192,132,252,0.1)]"
+                  : "border-white text-white hover:bg-white/10"
+                  } ${simRunActive ? "border-red-500 text-red-500 bg-red-500/10" : ""}`}
+              >
+                {isSimulationRunning ? "Cancel Market-Sim"
+                  : isRobustRunActive ? "Cancel Market-Sim (V2)"
+                    : marketSimV2Enabled ? "Run Market-Sim (V2)" : "Run Market-Sim"}
+              </button>
+            )
+          })()}
         </div>
       </footer>
 

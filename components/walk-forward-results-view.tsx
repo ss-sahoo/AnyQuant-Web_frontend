@@ -12,6 +12,7 @@ import { WalkForwardInterpretation } from '@/components/walk-forward-interpretat
 import { CopyToDefaultsButton } from '@/components/copy-to-defaults-button';
 import { extractParameterSet, type ParameterSet } from '@/lib/apply-optimised-parameters';
 import { runCostTimingFromJob, runCostTimingFromLocal } from '@/lib/run-cost-timing';
+import { getApiBase } from '@/lib/api-base';
 
 // Why a backtest of a copied fold set won't match the fold's row.
 const FOLD_COPY_NOTE =
@@ -149,7 +150,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
     loadPlotsForResult();
   }, [result]);
 
-  const baseUrl = "https://anyquant.co.uk"
+  const baseUrl = getApiBase()
 
   // Function to load individual plot image via API
   const loadPlotImageViaAPI = async (optimizationId: number, plotType: string) => {

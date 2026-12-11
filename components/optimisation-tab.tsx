@@ -6,13 +6,13 @@ import { WalkForwardSettingsModalContent } from "./walk-forward-settings-modal-c
 import {
   ROBUST_BUDGET_MAX,
   ROBUST_BUDGET_MIN,
-  ROBUST_DEFAULT_INPUTS,
   ROBUST_PATHS_MAX,
   ROBUST_PATHS_MIN,
   parseRobustInputs,
   type RobustOptimisationInputs,
-  type RobustOptimisationSettings,
 } from "@/lib/robust-optimisation"
+import { parseMarketInputs, type MarketInputs } from "@/lib/market-spec"
+import { MarketSection } from "./market-section"
 
 interface OptimisationTabProps {
   isLimitationsCollapsed: boolean
@@ -32,16 +32,17 @@ interface OptimisationTabProps {
   setSelectedAlgorithm: React.Dispatch<React.SetStateAction<string>> // New prop
   saveOptimisationInput?: (jsonSt: any, ui_data: any) => Promise<any> // API function for saving
   parsedStatement?: any // Strategy statement for API calls
-  onRunWalkForwardOptimisation?: () => void // Callback to run walk forward optimisation
-  onRunWalkForwardOptimisationDroplets?: () => void // New callback for droplets
-  onCancelWalkForward?: () => void // Callback to cancel walk forward
-  isLoading3?: boolean // Loading state for walk forward optimisation
-  onRunMarketSimulationV1?: () => void // Callback to run optimisation with market simulation v1
-  onCancelMarketSimulation?: () => void // Callback to cancel the market simulation in flight
-  isMarketSimulationRunning?: boolean // Loading state for market simulation
-  // Market Simulation V2 (robust optimisation), on a droplet
-  onRunRobustOptimisation?: (settings: RobustOptimisationSettings) => void
-  onCancelRobustOptimisation?: () => void
+  // The footer's Run Optimisation walks forward, and Run Market-Sim runs V2, when these are on.
+  walkForwardEnabled: boolean
+  setWalkForwardEnabled: React.Dispatch<React.SetStateAction<boolean>>
+  marketSimV2Enabled: boolean
+  setMarketSimV2Enabled: React.Dispatch<React.SetStateAction<boolean>>
+  // Market settings (V1 and V2) and V2's scoring inputs; the page owns them for the footer.
+  robustInputs: RobustOptimisationInputs
+  setRobustInputs: React.Dispatch<React.SetStateAction<RobustOptimisationInputs>>
+  marketInputs: MarketInputs
+  setMarketInputs: React.Dispatch<React.SetStateAction<MarketInputs>>
+  isMarketSimulationRunning?: boolean
   isRobustOptimisationRunning?: boolean
 }
 
@@ -77,21 +78,25 @@ export function OptimisationTab({
   setSelectedAlgorithm, // Destructure new prop
   saveOptimisationInput, // API function for saving
   parsedStatement, // Strategy statement for API calls
-  onRunWalkForwardOptimisation, // Callback to run walk forward optimisation
-  onRunWalkForwardOptimisationDroplets, // New callback for droplets
-  onCancelWalkForward, // Callback to cancel walk forward
-  isLoading3, // Loading state for walk forward optimisation
-  onRunMarketSimulationV1, // Callback to run optimisation with market simulation v1
-  onCancelMarketSimulation, // Callback to cancel the market simulation in flight
-  isMarketSimulationRunning, // Loading state for market simulation
-  onRunRobustOptimisation,
-  onCancelRobustOptimisation,
+  walkForwardEnabled,
+  setWalkForwardEnabled,
+  marketSimV2Enabled,
+  setMarketSimV2Enabled,
+  robustInputs,
+  setRobustInputs,
+  marketInputs,
+  setMarketInputs,
+  isMarketSimulationRunning,
   isRobustOptimisationRunning,
 }: OptimisationTabProps) {
-  const [robustInputs, setRobustInputs] = useState<RobustOptimisationInputs>(ROBUST_DEFAULT_INPUTS)
   const robustParse = parseRobustInputs(robustInputs)
   const setRobustInput = (key: keyof RobustOptimisationInputs, value: string | boolean) =>
     setRobustInputs((prev) => ({ ...prev, [key]: value }))
+  const marketParse = parseMarketInputs(marketInputs)
+  const setMarketInput = (key: keyof MarketInputs, value: string | boolean) =>
+    setMarketInputs((prev) => ({ ...prev, [key]: value }))
+  // The drift generator sets its own drift, so the engine refuses zero_drift with it.
+  const zeroDriftAllowed = marketInputs.generator !== "drift"
   // Remove local states for selectedMaximiseOption and selectedAlgorithm
   // const [selectedMaximiseOption, setSelectedMaximiseOption] = useState<string>("")
   // const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>("")
@@ -336,17 +341,43 @@ export function OptimisationTab({
           </div>
 
           <div className="flex justify-between items-center mb-4">
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="genetic-algorithm"
-                className="mr-2"
-                checked={selectedAlgorithm === "Genetic Algorithm"}
-                onChange={(e) => setSelectedAlgorithm(e.target.checked ? "Genetic Algorithm" : "Grid Search")}
-              />
-              <label htmlFor="genetic-algorithm" className="text-white">
-                Genetic algorithm
-              </label>
+            <div className="flex items-center gap-8">
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="genetic-algorithm"
+                  className="mr-2"
+                  checked={selectedAlgorithm === "Genetic Algorithm"}
+                  onChange={(e) => setSelectedAlgorithm(e.target.checked ? "Genetic Algorithm" : "Grid Search")}
+                />
+                <label htmlFor="genetic-algorithm" className="text-white">
+                  Genetic algorithm
+                </label>
+              </div>
+              <div className="flex items-center" title="Run Optimisation runs a walk-forward optimisation">
+                <input
+                  type="checkbox"
+                  id="walk-forward"
+                  className="mr-2"
+                  checked={walkForwardEnabled}
+                  onChange={(e) => setWalkForwardEnabled(e.target.checked)}
+                />
+                <label htmlFor="walk-forward" className="text-white">
+                  Walk Forward
+                </label>
+              </div>
+              <div className="flex items-center" title="Run Market-Sim runs V2: optimises on synthetic market paths">
+                <input
+                  type="checkbox"
+                  id="market-sim-v2"
+                  className="mr-2"
+                  checked={marketSimV2Enabled}
+                  onChange={(e) => setMarketSimV2Enabled(e.target.checked)}
+                />
+                <label htmlFor="market-sim-v2" className="text-white">
+                  Market-Sim V2
+                </label>
+              </div>
             </div>
             <div className="flex gap-2">
               <button
@@ -497,36 +528,6 @@ export function OptimisationTab({
           </div>
         </div>
 
-        {/* Walk Forward Optimisation Buttons */}
-        {(onRunWalkForwardOptimisation || onRunWalkForwardOptimisationDroplets) && (
-          <div className="mt-6 space-y-3">
-            <div className="flex gap-3">
-              {onRunWalkForwardOptimisation && (
-                <button
-                  className={`flex-1 py-3 rounded-full font-medium ${isLoading3
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-[#141721] text-white hover:bg-[#2B2E38]'
-                  }`}
-                  onClick={isLoading3 ? onCancelWalkForward : onRunWalkForwardOptimisation}
-                >
-                  {isLoading3 ? "Cancel Walk Forward" : "Run Walk Forward (Legacy)"}
-                </button>
-              )}
-              {onRunWalkForwardOptimisationDroplets && (
-                <button
-                  className={`flex-1 py-3 rounded-full font-medium ${isLoading3
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-[#85e1fe] text-black hover:bg-[#6bcae2]'
-                  }`}
-                  onClick={isLoading3 ? onCancelWalkForward : onRunWalkForwardOptimisationDroplets}
-                >
-                  {isLoading3 ? "Cancel Walk Forward" : "Run Walk Forward (Droplets)"}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Market Simulation V2 settings: the robust score's inputs and the search budget */}
         <div className="mt-6">
           <h3 className="text-white text-base font-medium mb-1">Market Simulation V2 (Robust Optimisation)</h3>
@@ -553,12 +554,17 @@ export function OptimisationTab({
                 />
               </label>
             ))}
-            <label className="flex items-center gap-2 text-xs text-gray-400 py-2" title="Removes the history's trend from the synthetic paths">
+            <label
+              className={`flex items-center gap-2 text-xs text-gray-400 py-2 ${zeroDriftAllowed ? "" : "opacity-50"}`}
+              title={zeroDriftAllowed
+                ? "Removes the history's trend from the synthetic paths"
+                : "Not available with the Drift generator: it sets its own drift"}
+            >
               <input
                 type="checkbox"
-                checked={robustInputs.zero_drift}
+                checked={zeroDriftAllowed && robustInputs.zero_drift}
                 onChange={(e) => setRobustInput("zero_drift", e.target.checked)}
-                disabled={isRobustOptimisationRunning}
+                disabled={isRobustOptimisationRunning || !zeroDriftAllowed}
               />
               Zero drift
             </label>
@@ -566,38 +572,13 @@ export function OptimisationTab({
           {robustParse.error && <p className="text-red-400 text-xs mt-2">{robustParse.error}</p>}
         </div>
 
-        {/* Market Simulation Buttons: V1 checks one parameter set, V2 optimises */}
-        <div className="mt-3 flex gap-3">
-          <button
-            className={`flex-1 py-3 rounded-full font-medium disabled:opacity-50 disabled:cursor-not-allowed ${isMarketSimulationRunning
-              ? 'bg-red-600 hover:bg-red-700 text-white'
-              : 'bg-[#141721] text-white hover:bg-[#2B2E38]'
-            }`}
-            onClick={isMarketSimulationRunning ? onCancelMarketSimulation : onRunMarketSimulationV1}
-            disabled={!onRunMarketSimulationV1}
-          >
-            {isMarketSimulationRunning ? "Cancel Market Simulation" : "Run Market Simulation (Droplets)"}
-          </button>
-          <button
-            className={`flex-1 py-3 rounded-full font-medium disabled:opacity-50 disabled:cursor-not-allowed ${isRobustOptimisationRunning
-              ? 'bg-red-600 hover:bg-red-700 text-white'
-              : 'bg-[#85e1fe] text-black hover:bg-[#6bcae2]'
-            }`}
-            onClick={() => {
-              if (isRobustOptimisationRunning) {
-                onCancelRobustOptimisation?.()
-              } else if (robustParse.settings) {
-                onRunRobustOptimisation?.(robustParse.settings)
-              }
-            }}
-            disabled={!onRunRobustOptimisation || (!isRobustOptimisationRunning && !robustParse.settings)}
-            title={robustParse.error}
-          >
-            {isRobustOptimisationRunning
-              ? "Cancel Robust Optimisation"
-              : "Run Optimisation with Market Simulation (V2, Droplets)"}
-          </button>
-        </div>
+        <MarketSection
+          inputs={marketInputs}
+          onChange={setMarketInput}
+          error={marketParse.error}
+          disabled={isRobustOptimisationRunning || isMarketSimulationRunning}
+        />
+        {/* Runs from the footer's Run Market-Sim (V2 when its checkbox is on) */}
       </div>
 
       {/* Walk Forward Optimisation Settings Modal */}

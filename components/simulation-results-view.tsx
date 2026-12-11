@@ -16,6 +16,7 @@ import {
   YAxis,
 } from "recharts"
 import { formatDuration, formatStart } from "@/lib/run-cost-timing"
+import { describeGenerator, describeOverlays } from "@/lib/market-spec"
 
 // Renders GET /api/simulation-results/<id>/. Numbers the backend can't compute
 // arrive as null (never NaN), so every formatter falls back to "-".
@@ -132,7 +133,33 @@ function RunSummary({ result }: { result: any }) {
         <span>History: <span className="text-white">{range}</span></span>
         <span>Seed: <span className="text-white">{settings.seed ?? "-"}</span></span>
         <span>Data: <span className="text-white">{settings.data_source === "file_upload" ? "Uploaded files" : settings.data_source ?? "-"}</span></span>
+        <MarketSettingsItems settings={settings} />
       </div>
+      <ShortPathsNotice generated={paths?.generated} requested={paths?.requested} />
+    </div>
+  )
+}
+
+/** Generator, overlays and valid-paths of a result's settings; older results lack them. */
+function MarketSettingsItems({ settings }: { settings: any }) {
+  if (!settings || (settings.generator == null && settings.overlays == null)) return null
+  return (
+    <>
+      <span>Generator: <span className="text-white">{describeGenerator(settings.generator)}</span></span>
+      <span>Overlays: <span className="text-white">{describeOverlays(settings.overlays)}</span></span>
+      {settings.valid_paths != null && (
+        <span>Valid paths only: <span className="text-white">{settings.valid_paths ? "Yes" : "No"}</span></span>
+      )}
+    </>
+  )
+}
+
+/** Valid paths can run out of tries and keep fewer paths than requested. */
+function ShortPathsNotice({ generated, requested }: { generated: any; requested: any }) {
+  if (!isNumber(generated) || !isNumber(requested) || generated >= requested) return null
+  return (
+    <div className="rounded-md border border-yellow-600/40 bg-yellow-500/10 px-4 py-3 text-[11px] font-semibold text-yellow-400">
+      Only {generated} of {requested} requested paths were generated: valid paths ran out of tries.
     </div>
   )
 }
@@ -545,16 +572,21 @@ function RobustRunSettings({ simulation }: { simulation: any }) {
     <span>{label}: <span className="text-white">{value}</span></span>
   )
   return (
-    <div className="flex flex-wrap gap-x-8 gap-y-2 text-[11px] text-gray-400">
-      {item("Objective", simulation?.objective ?? "—")}
-      {item("Ranked by", simulation?.ranked_by ?? "—")}
-      {item("Alpha", dash(simulation?.alpha))}
-      {item("Paths", simulation?.n_paths ?? "—")}
-      {item("Seed", simulation?.seed ?? "—")}
-      {item("Zero drift", simulation?.zero_drift == null ? "—" : simulation.zero_drift ? "Yes" : "No")}
-      {item("Bars", isNumber(simulation?.bars) ? simulation.bars.toLocaleString() : "—")}
-      {item("History", range)}
-      {item("Candidates scored", isNumber(simulation?.candidates_scored) ? simulation.candidates_scored.toLocaleString() : "—")}
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-x-8 gap-y-2 text-[11px] text-gray-400">
+        {item("Objective", simulation?.objective ?? "—")}
+        {item("Ranked by", simulation?.ranked_by ?? "—")}
+        {item("Alpha", dash(simulation?.alpha))}
+        {item("Paths", simulation?.n_paths ?? "—")}
+        {item("Seed", simulation?.seed ?? "—")}
+        {item("Zero drift", simulation?.zero_drift == null ? "—" : simulation.zero_drift ? "Yes" : "No")}
+        {item("Bars", isNumber(simulation?.bars) ? simulation.bars.toLocaleString() : "—")}
+        {item("History", range)}
+        {item("Candidates scored", isNumber(simulation?.candidates_scored) ? simulation.candidates_scored.toLocaleString() : "—")}
+        <MarketSettingsItems settings={simulation} />
+      </div>
+      {/* The search's `paths_used` is the check's paths.generated. */}
+      <ShortPathsNotice generated={simulation?.paths_used} requested={simulation?.n_paths} />
     </div>
   )
 }

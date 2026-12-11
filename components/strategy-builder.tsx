@@ -29,7 +29,6 @@ import { mergeOptimisationForm } from "@/lib/optimisation-form-merge"
 import { bbandsInputParams } from "@/lib/indicator-contract"
 import type { JSX } from "react/jsx-runtime"
 import { PipsSettingsModal } from "@/components/modals/pips-settings-modal"
-import { SaveStrategyModal } from "@/components/modals/save-strategy-modal"
 import { CustomTimeframeModal } from "@/components/modals/custom-timeframe-modal"
 import { CrossingDownSettingsModal } from "./modals/crossing-down-settings-modal"
 import { BelowSettingsModal } from "@/components/modals/below-settings-modal"
@@ -47,6 +46,7 @@ import { DEFAULT_LOWER_TIMEFRAME } from "@/lib/volume-delta"
 import { HistoricalPriceLevelSettingsModal } from "@/components/modals/historical-price-level-settings-modal"
 import { CandleSizeSettingsModal } from "@/components/modals/candle-size-settings-modal"
 import { DeveloperModePage } from "@/components/developer-mode-page"
+import { WaitForCloseToggle } from "@/components/wait-for-close-toggle"
 import { CustomIndicatorSettingsModal } from "@/components/modals/custom-indicator-settings-modal"
 import { CustomComponentPropertiesDialog, type CustomComponentKind } from "@/components/modals/custom-component-properties-dialog"
 import {
@@ -329,7 +329,6 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
   const [showModePreferenceDialog, setShowModePreferenceDialog] = useState(false)
   const [showTradingSessionModal, setShowTradingSessionModal] = useState(false)
 
-  const [showSaveStrategyModal, setShowSaveStrategyModal] = useState(false)
   const [strategyName, setStrategyName] = useState(initialName || "")
   const [persistedId, setPersistedId] = useState<string | null>(strategyId || null)
 
@@ -3825,6 +3824,8 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
           title: "Saved with no entry conditions",
           description: "Add statements here or build the strategy in Developer Mode.",
         })
+      } else {
+        toast({ title: "Strategy saved", description: name })
       }
 
       // Update localStorage with the first statement ID for subsequent edits
@@ -3862,7 +3863,6 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
       }
 
       setIsSavingDraft(false)
-      setShowSaveStrategyModal(false)
     } catch (error: any) {
       console.error("Error saving strategy:", error)
       setIsSavingDraft(false)
@@ -3874,8 +3874,9 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
     }
   }
 
-  // Replace the handleContinue function with this updated version
-  const handleContinue = () => {
+  // Save and Tester act straight away, with no dialog (ANY-346); the name comes from the
+  // header's edit-name control. Returns the name to save under, or null after telling the user why not.
+  const readyToSaveName = (): string | null => {
     if (!isStrategyValid) {
       const first = strategyValidationIssues[0]
       const more = strategyValidationIssues.length - 1
@@ -3886,9 +3887,28 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
         title: "Strategy is incomplete",
         description: `${detail} Complete every condition before saving or proceeding to testing.`,
       })
-      return
+      return null
     }
-    setShowSaveStrategyModal(true)
+    const name = strategyName.trim()
+    if (!name) {
+      toast({ title: "Name your strategy", description: "Set a name for the strategy, then try again." })
+      setShowEditNameModal(true)
+      return null
+    }
+    return name
+  }
+
+  const handleSaveClick = () => {
+    if (isSavingDraft || isProceeding) return
+    const name = readyToSaveName()
+    if (name) handleSaveDraft(name)
+  }
+
+  // Proceeding saves the strategy first, so nothing unsaved is lost on the way to the tester.
+  const handleTesterClick = () => {
+    if (isSavingDraft || isProceeding) return
+    const name = readyToSaveName()
+    if (name) handleProceedToTesting(name)
   }
 
   // Interface types for Developer Mode
@@ -4449,7 +4469,6 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
       }
 
       setIsProceeding(false)
-      setShowSaveStrategyModal(false)
       try {
         if (typeof window !== 'undefined') {
           window.sessionStorage.setItem('builder_return', '1')
@@ -4469,8 +4488,7 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
   const handleEditStrategyName = async (newName: string) => {
     // New/unsaved strategy: no backend record exists yet. Just update the local
-    // name — it will be persisted when the user clicks Save Draft or proceeds to
-    // testing (which reads this name via SaveStrategyModal's initialName).
+    // name — it will be persisted when the user clicks Save or Tester.
     if (!persistedId) {
       setStrategyName(newName)
       setShowEditNameModal(false)
@@ -5246,18 +5264,13 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
           </div>,
         )
 
-        // Add wait button for inp1
+        // Wait-for-closes toggle for inp1
         components.push(
           <div key={`wait-inp1-${index}`} className="mr-2 mb-2">
-            <button
-              onClick={() => toggleWaitParameter(activeStatementIndex, index, "inp1")}
-              className={`px-2 py-1 text-xs rounded-md transition-all duration-200 ${condition.inp1 && "wait" in condition.inp1 && condition.inp1.wait === "yes"
-                ? "bg-[#85e1fe] text-black"
-                : "bg-[#2A2D42] text-white hover:bg-[#3A3D47]"
-                }`}
-            >
-              Wait
-            </button>
+            <WaitForCloseToggle
+              checked={!!(condition.inp1 && "wait" in condition.inp1 && condition.inp1.wait === "yes")}
+              onToggle={() => toggleWaitParameter(activeStatementIndex, index, "inp1")}
+            />
           </div>,
         )
       }
@@ -5536,19 +5549,14 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
         }
       }
 
-      // Add wait button for inp2 if inp2 exists
+      // Wait-for-closes toggle for inp2 if inp2 exists
       if (condition.inp2 && typeof condition.inp2 === "object" && "type" in condition.inp2) {
         components.push(
           <div key={`wait-inp2-${index}`} className="mr-2 mb-2">
-            <button
-              onClick={() => toggleWaitParameter(activeStatementIndex, index, "inp2")}
-              className={`px-2 py-1 text-xs rounded-md transition-all duration-200 ${condition.inp2 && "wait" in condition.inp2 && condition.inp2.wait === "yes"
-                ? "bg-[#85e1fe] text-black"
-                : "bg-[#2A2D42] text-white hover:bg-[#3A3D47]"
-                }`}
-            >
-              Wait
-            </button>
+            <WaitForCloseToggle
+              checked={!!(condition.inp2 && "wait" in condition.inp2 && condition.inp2.wait === "yes")}
+              onToggle={() => toggleWaitParameter(activeStatementIndex, index, "inp2")}
+            />
           </div>,
         )
       }
@@ -5742,15 +5750,6 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
               className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
             >
               <X className="w-3 h-3" />
-            </button>
-          </div>,
-        )
-
-        // Wait button after each equity rule for visual consistency
-        components.push(
-          <div key={`wait-equity-${equityIndex}`} className="mr-2 mb-2">
-            <button className="bg-[#2A2D42] text-white px-2 py-1 text-xs rounded-md hover:bg-[#3A3D47] transition-all duration-200">
-              Wait
             </button>
           </div>,
         )
@@ -6592,14 +6591,20 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
             <button className="px-8 py-3 bg-[#151718] rounded-full text-white hover:bg-gray-700">Cancel</button>
           </Link>
           <div className="flex gap-3">
-            <button onClick={handleContinue} className="px-8 py-3 bg-[#151718] rounded-full text-white hover:bg-gray-700">
-              Save
+            <button
+              onClick={handleSaveClick}
+              disabled={isSavingDraft || isProceeding}
+              className="px-8 py-3 bg-[#151718] rounded-full text-white hover:bg-gray-700 disabled:opacity-60"
+            >
+              {isSavingDraft ? "Saving..." : "Save"}
             </button>
             <button
-              className="px-8 py-3 bg-[#85e1fe] rounded-full text-black hover:bg-[#5AB9D1]"
-              onClick={handleContinue}
+              className="px-8 py-3 bg-[#85e1fe] rounded-full text-black hover:bg-[#5AB9D1] disabled:opacity-60"
+              onClick={handleTesterClick}
+              disabled={isSavingDraft || isProceeding}
+              title="Save and open in the Strategy Tester"
             >
-              Continue
+              {isProceeding ? "Opening..." : "Tester"}
             </button>
           </div>
         </div>
@@ -9438,16 +9443,6 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
                 console.error("Failed to sync Max_Duration to savedStrategy:", err)
               }
             }}
-          />
-        )}
-        {/* Save Strategy Modal */}
-        {showSaveStrategyModal && (
-          <SaveStrategyModal
-            initialName={strategyName}
-            onClose={() => setShowSaveStrategyModal(false)}
-            onSaveDraft={handleSaveDraft}
-            onProceedToTesting={handleProceedToTesting}
-            isSaving={isSavingDraft}
           />
         )}
         {/* Price Settings Modal */}

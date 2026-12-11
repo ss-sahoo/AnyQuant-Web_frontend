@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Home, User, LogOut, Menu, X, BarChart2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getUserProfile } from "@/app/AllApiCalls"
+import { getApiBase } from "@/lib/api-base"
 
 // Helper to ensure image URL is absolute
 const getAbsoluteImageUrl = (url: string | null | undefined): string | null => {
@@ -14,11 +15,8 @@ const getAbsoluteImageUrl = (url: string | null | undefined): string | null => {
   if (url.startsWith("http://") || url.startsWith("https://")) {
     return url
   }
-  // If relative URL, convert to absolute
-  const baseUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://127.0.0.1:8000'
-    : 'https://anyquant.co.uk'
-  return `${baseUrl}${url.startsWith("/") ? url : `/${url}`}`
+  // If relative URL, prefix the backend origin (empty = same origin)
+  return `${getApiBase()}${url.startsWith("/") ? url : `/${url}`}`
 }
 
 interface MobileSidebarProps {

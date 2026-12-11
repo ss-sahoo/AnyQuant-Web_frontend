@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { getApiBase } from "@/lib/api-base"
 import { X, TrendingUp, TrendingDown, BarChart3, DollarSign, Target, Activity, ChevronDown, ChevronUp, Download } from "lucide-react"
 
 // Trade can have different formats from the API
@@ -307,7 +308,7 @@ export function CustomStrategyBacktestResults({ result, onClose, onViewFullResul
               {result.csv_url && (
                 <div className="flex justify-end">
                   <a
-                    href={result.csv_url.startsWith('http') ? result.csv_url : `${process.env.NEXT_PUBLIC_API_URL || ''}${result.csv_url}`}
+                    href={result.csv_url.startsWith('http') ? result.csv_url : `${getApiBase()}${result.csv_url}`}
                     download
                     className="flex items-center gap-2 px-4 py-2 bg-[#2A2D42] text-white rounded-lg hover:bg-[#3A3D52] transition-colors"
                   >

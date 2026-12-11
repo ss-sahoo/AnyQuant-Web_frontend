@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 
 # API Configuration
-BASE_URL = "https://anyquant.co.uk"
+BASE_URL = "https://api.anyquant.co.uk"
 AUTH_TOKEN = None  # Will need to be set by user
 
 class CustomComponentTester:

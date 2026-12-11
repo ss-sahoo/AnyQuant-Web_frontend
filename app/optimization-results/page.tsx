@@ -20,6 +20,7 @@ import { ArrowLeft, RefreshCw } from "lucide-react"
 import AuthGuard from "@/hooks/useAuthGuard"
 import { OptimisationProgressPanel } from "@/components/optimisation-progress-panel"
 import { RunCostSummary } from "@/components/run-cost-summary"
+import { OverfittingPanel } from "@/components/overfitting-panel"
 import { runCostTimingFromJob, runCostTimingFromLocal } from "@/lib/run-cost-timing"
 
 const ACTIVE_STATUSES = ['pending', 'creating', 'creating_droplet', 'running']
@@ -210,6 +211,7 @@ function OptimizationResultsContent() {
             optimised_parameter_txt: data.results.optimised_parameter_txt,
             results_output_listing: data.results.results_output_listing,
             plots_html: data.results.plots_html,
+            overfitting: data.results.overfitting,
           }
           setOptimisationResult(transformedResult)
           
@@ -870,6 +872,11 @@ function OptimizationResultsContent() {
           {/* Regular Optimization Results */}
           {optimisationResult && !isWalkForward && (
             <div className="bg-[#000000] rounded-lg p-6">
+              {optimisationResult.overfitting && (
+                <div className="mb-6">
+                  <OverfittingPanel overfitting={optimisationResult.overfitting} />
+                </div>
+              )}
               {/* Optimized Parameters */}
               {optimisationResult.optimised_parameters && (
                 <div className="mb-6 p-4 bg-[#141721] rounded-md border border-gray-700">

@@ -2,12 +2,16 @@
 // POST /api/run-robust-optimisation/ takes. Bounds mirror the backend's
 // (_robust_scoring in accountAPIs/views.py, cloud limits).
 
+import type { MarketSpec } from "./market-spec"
+
 export interface RobustOptimisationSettings {
   alpha: number
   n_paths: number
   seed: number
   zero_drift: boolean
   time_budget_seconds: number
+  /** The synthetic market (lib/market-spec.ts); set by the Optimisation tab. */
+  market?: MarketSpec
 }
 
 /** The form's raw inputs, as typed. */

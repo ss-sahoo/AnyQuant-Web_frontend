@@ -14,7 +14,7 @@
 #
 # Options:
 #   --frontend URL     Frontend base URL        (default: $FRONTEND_URL or http://localhost:3000)
-#   --backend  URL     Backend API base URL     (default: $BACKEND_URL  or https://anyquant.co.uk)
+#   --backend  URL     Backend API base URL     (default: $BACKEND_URL  or https://api.anyquant.co.uk)
 #   --email    EMAIL   Login smoke-test email   (or $TEST_EMAIL)
 #   --password PASS    Login smoke-test password(or $TEST_PASSWORD)
 #   --token    TOKEN   Existing auth token to test an authenticated endpoint (or $AUTH_TOKEN)
@@ -38,7 +38,7 @@ set -uo pipefail
 # Config / arg parsing
 # ----------------------------------------------------------------------------
 FRONTEND_URL="${FRONTEND_URL:-http://localhost:3000}"
-BACKEND_URL="${BACKEND_URL:-https://anyquant.co.uk}"
+BACKEND_URL="${BACKEND_URL:-https://api.anyquant.co.uk}"
 EMAIL="${TEST_EMAIL:-}"
 PASSWORD="${TEST_PASSWORD:-}"
 TOKEN="${AUTH_TOKEN:-}"

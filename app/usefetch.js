@@ -1,5 +1,7 @@
+import { getApiBase } from "../lib/api-base"
+
 export const Fetch = async (endPoint, config, headerKey) => {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || ""
+  const baseUrl = getApiBase()
   const url = `${baseUrl}${endPoint.startsWith("/") ? endPoint : `/${endPoint}`}`
 
   const headers = new Headers(config.headers || {})

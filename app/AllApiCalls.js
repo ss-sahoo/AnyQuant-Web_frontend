@@ -1,4 +1,5 @@
 import { Fetch } from "./usefetch"
+import { getApiBase } from "../lib/api-base"
 
 export const checkUserExists = async (userInput) => {
   try {
@@ -633,7 +634,7 @@ export const cancelBacktest = async (runId) => {
   const authToken = typeof localStorage !== 'undefined' ? localStorage.getItem("auth_token") : null
   const headers = new Headers()
   if (authToken) headers.append("Authorization", `Bearer ${authToken}`)
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || ""
+  const apiBase = getApiBase()
   const response = await fetch(`${apiBase}/api/cancel-backtest/`, { method: "POST", headers, body: formData })
   console.log("📡 cancel-backtest status:", response.status)
   return response.json().catch(() => ({}))
@@ -646,7 +647,7 @@ export const cancelOptimisationRun = async (runId) => {
   const headers = new Headers()
   if (authToken) headers.append("Authorization", `Bearer ${authToken}`)
   console.log("📡 cancel-optimisation →", runId)
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || ""
+  const apiBase = getApiBase()
   const response = await fetch(`${apiBase}/api/cancel-optimisation/`, { method: "POST", headers, body: formData })
   console.log("📡 cancel-optimisation status:", response.status)
   return response.json().catch(() => ({}))
@@ -730,6 +731,7 @@ export const runSimulation = async ({
   end_date = null,
   n_paths = null,
   seed = null,
+  market = null,
 }) => {
   const formData = new FormData()
   formData.append("strategy_type", strategy_type)
@@ -751,6 +753,8 @@ export const runSimulation = async ({
   }
   if (n_paths != null) formData.append("n_paths", String(n_paths))
   if (seed != null) formData.append("seed", String(seed))
+  // The synthetic market (lib/market-spec.ts); a spec the engine refuses is a 400.
+  if (market) formData.append("market", JSON.stringify(market))
   if (files) {
     for (const [timeframe, file] of Object.entries(files)) {
       formData.append(timeframe, file)
@@ -790,6 +794,7 @@ export const runRobustOptimisation = async ({
   seed = null,
   zero_drift = null,
   time_budget_seconds = null,
+  market = null,
 }) => {
   const formData = new FormData()
   formData.append("strategy_type", strategy_type)
@@ -816,6 +821,7 @@ export const runRobustOptimisation = async ({
   if (seed != null) formData.append("seed", String(seed))
   if (zero_drift != null) formData.append("zero_drift", zero_drift ? "true" : "false")
   if (time_budget_seconds != null) formData.append("time_budget_seconds", String(time_budget_seconds))
+  if (market) formData.append("market", JSON.stringify(market))
   if (files) {
     for (const [timeframe, file] of Object.entries(files)) {
       formData.append(timeframe, file)
