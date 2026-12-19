@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next"
 import { getSiteUrl } from "@/lib/site-url"
 
 // Served at /robots.txt. Crawlers may read the sign-in pages; signed-in and admin
-// pages are disallowed (admin pages also send noindex from app/admin/layout.tsx).
+// pages are disallowed (admin pages also send noindex from app/platform-admin/layout.tsx).
 export default function robots(): MetadataRoute.Robots {
   const base = getSiteUrl()
   return {
@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: ["/auth/"],
       disallow: [
-        "/admin/",
+        "/platform-admin/",
         "/home/",
         "/dashboard/",
         "/profile/",

@@ -172,7 +172,7 @@ export function AdminDashboard() {
 
             <AdminCard
               title="Top users by cloud spend"
-              action={<Link href="/admin/users/" className="text-xs text-[#6BCAE2] hover:text-[#5AB9D1]">All users →</Link>}
+              action={<Link href="/platform-admin/users/" className="text-xs text-[#6BCAE2] hover:text-[#5AB9D1]">All users →</Link>}
             >
               {data.top_users.length === 0 ? (
                 <p className="text-sm text-gray-400">No runs in this period.</p>
@@ -189,7 +189,7 @@ export function AdminDashboard() {
                     {data.top_users.map((u) => (
                       <tr key={u.user_id} className="border-b border-gray-800/60 last:border-0">
                         <td className="py-2">
-                          <Link href={`/admin/users/?user=${u.user_id}`} className="hover:text-[#6BCAE2]">
+                          <Link href={`/platform-admin/users/?user=${u.user_id}`} className="hover:text-[#6BCAE2]">
                             <span className="block truncate max-w-[220px]">{u.username || `User ${u.user_id}`}</span>
                             <span className="block text-xs text-gray-500 truncate max-w-[220px]">{u.email}</span>
                           </Link>
@@ -223,7 +223,7 @@ export function AdminDashboard() {
                     {data.running_jobs.map((j) => (
                       <tr key={j.id} className="border-b border-gray-800/60 last:border-0">
                         <td className="py-2">
-                          <Link href={`/admin/users/?user=${j.user_id}`} className="hover:text-[#6BCAE2]">
+                          <Link href={`/platform-admin/users/?user=${j.user_id}`} className="hover:text-[#6BCAE2]">
                             {j.username || `User ${j.user_id}`}
                           </Link>
                         </td>

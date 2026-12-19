@@ -11,9 +11,9 @@ import { usePlatformSettings } from "@/lib/platform-settings"
 import { cn } from "@/lib/utils"
 
 const NAV = [
-  { href: "/admin/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/settings/", label: "Settings", icon: Settings2 },
-  { href: "/admin/users/", label: "Users & Runs", icon: Users },
+  { href: "/platform-admin/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/platform-admin/settings/", label: "Settings", icon: Settings2 },
+  { href: "/platform-admin/users/", label: "Users & Runs", icon: Users },
 ]
 
 /**
@@ -50,7 +50,7 @@ function AdminFrame({ children }: { children: React.ReactNode }) {
             </div>
             <nav className="flex gap-1 bg-[#1a1d2e] border border-gray-800 rounded-full p-1 self-start md:self-auto">
               {NAV.map(({ href, label, icon: Icon }) => {
-                const active = href === "/admin/" ? pathname === "/admin/" || pathname === "/admin" : pathname.startsWith(href.slice(0, -1))
+                const active = href === "/platform-admin/" ? pathname === "/platform-admin/" || pathname === "/platform-admin" : pathname.startsWith(href.slice(0, -1))
                 return (
                   <Link
                     key={href}

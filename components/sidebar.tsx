@@ -71,7 +71,7 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
         </Link>
         {isAdmin && (
           <Link
-            href="/admin"
+            href="/platform-admin"
             className={cn(
               "flex flex-col items-center text-xs transition-colors",
               currentPage === "admin" ? "text-[#6BCAE2]" : "text-white hover:text-[#6BCAE2]",

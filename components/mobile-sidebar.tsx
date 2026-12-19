@@ -164,7 +164,7 @@ export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
             </Link>
             {isAdmin && (
               <Link
-                href="/admin"
+                href="/platform-admin"
                 className={cn(
                   "flex items-center gap-3 transition-colors",
                   currentPage === "admin" ? "text-[#6BCAE2]" : "text-white hover:text-[#6BCAE2]",

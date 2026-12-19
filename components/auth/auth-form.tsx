@@ -71,7 +71,7 @@ export function AuthForm({ activeTab, setActiveTab }: AuthFormProps) {
         const isAdmin = await getPlatformSettings()
           .then((settings: any) => settings?.is_admin === true)
           .catch(() => false)
-        router.push(isAdmin ? "/admin" : "/home")
+        router.push(isAdmin ? "/platform-admin" : "/home")
         
       } else {
         await createAccount({ username: fullname, email, password })
