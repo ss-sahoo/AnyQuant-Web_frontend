@@ -2802,3 +2802,88 @@ export const getCustomStrategyTemplate = async () => {
 
   return response.json();
 };
+
+// ── Admin and platform settings (../AnyQuant/docs/admin-settings.md) ──────────
+// Admin routes need `is_staff`; the backend answers 403 otherwise.
+
+const adminError = async (response, fallback) => {
+  const body = await response.json().catch(() => ({}))
+  const error = new Error(body?.error || body?.detail || fallback)
+  error.status = response.status
+  return error
+}
+
+/** GET /api/platform-settings/: { is_admin, settings: { key: value } } for run forms. */
+export const getPlatformSettings = async () => {
+  const response = await Fetch("/api/platform-settings/", { method: "GET" })
+  if (!response.ok) throw await adminError(response, "Failed to load platform settings")
+  return response.json()
+}
+
+/** GET /api/admin/platform-settings/: { settings: [registry entry], updated_at, updated_by }. */
+export const getAdminPlatformSettings = async () => {
+  const response = await Fetch("/api/admin/platform-settings/", { method: "GET" })
+  if (!response.ok) throw await adminError(response, "Failed to load admin settings")
+  return response.json()
+}
+
+/**
+ * PATCH /api/admin/platform-settings/ with only the changed keys: `{ key: partial value }`,
+ * or `{ key: null }` to reset a key to its code default. All or nothing; resolves like the GET.
+ * A 400 names the bad key in `error.message` ("<key>: <reason>").
+ */
+export const updateAdminPlatformSettings = async (changes) => {
+  const response = await Fetch("/api/admin/platform-settings/", {
+    method: "PATCH",
+    body: JSON.stringify({ settings: changes }),
+  })
+  if (!response.ok) throw await adminError(response, "Failed to save admin settings")
+  return response.json()
+}
+
+/** GET /api/admin/usage/summary/?days=N: platform totals, daily series, running jobs, top users. */
+export const getAdminUsageSummary = async ({ days = 30 } = {}) => {
+  const response = await Fetch(`/api/admin/usage/summary/?days=${encodeURIComponent(days)}`, { method: "GET" })
+  if (!response.ok) throw await adminError(response, "Failed to load usage summary")
+  return response.json()
+}
+
+/**
+ * GET /api/admin/usage/users/: paginated users with this month's usage.
+ * `ordering` is a field name, `-` for descending (e.g. "-month_cloud_cost_usd").
+ */
+export const listAdminUsageUsers = async ({ search = "", ordering = "", page = 1, page_size = 25 } = {}) => {
+  const queryParams = new URLSearchParams()
+  if (search) queryParams.append("search", search)
+  if (ordering) queryParams.append("ordering", ordering)
+  queryParams.append("page", String(page))
+  queryParams.append("page_size", String(page_size))
+  const response = await Fetch(`/api/admin/usage/users/?${queryParams}`, { method: "GET" })
+  if (!response.ok) throw await adminError(response, "Failed to load users")
+  return response.json()
+}
+
+/**
+ * GET /api/admin/usage/runs/: every run by every user, newest first, paginated.
+ * Filters: `kind` (backtest|optimisation|walk_forward|market_sim_v1|market_sim_v2),
+ * `status`, `user_id`, `search` (username, email or strategy name),
+ * `date_from`/`date_to` (YYYY-MM-DD, UTC days, inclusive).
+ * @param {{ kind?: string, status?: string, user_id?: number|null, search?: string,
+ *   date_from?: string, date_to?: string, page?: number, page_size?: number }} [params]
+ */
+export const listAdminRuns = async ({
+  kind = "", status = "", user_id = null, search = "", date_from = "", date_to = "", page = 1, page_size = 25,
+} = {}) => {
+  const queryParams = new URLSearchParams()
+  if (kind) queryParams.append("kind", kind)
+  if (status) queryParams.append("status", status)
+  if (user_id != null) queryParams.append("user_id", String(user_id))
+  if (search) queryParams.append("search", search)
+  if (date_from) queryParams.append("date_from", date_from)
+  if (date_to) queryParams.append("date_to", date_to)
+  queryParams.append("page", String(page))
+  queryParams.append("page_size", String(page_size))
+  const response = await Fetch(`/api/admin/usage/runs/?${queryParams}`, { method: "GET" })
+  if (!response.ok) throw await adminError(response, "Failed to load runs")
+  return response.json()
+}

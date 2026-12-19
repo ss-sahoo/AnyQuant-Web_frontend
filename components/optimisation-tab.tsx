@@ -3,16 +3,6 @@
 import type React from "react"
 import { useState, useEffect } from "react"
 import { WalkForwardSettingsModalContent } from "./walk-forward-settings-modal-content"
-import {
-  ROBUST_BUDGET_MAX,
-  ROBUST_BUDGET_MIN,
-  ROBUST_PATHS_MAX,
-  ROBUST_PATHS_MIN,
-  parseRobustInputs,
-  type RobustOptimisationInputs,
-} from "@/lib/robust-optimisation"
-import { parseMarketInputs, type MarketInputs } from "@/lib/market-spec"
-import { MarketSection } from "./market-section"
 
 interface OptimisationTabProps {
   isLimitationsCollapsed: boolean
@@ -28,8 +18,6 @@ interface OptimisationTabProps {
   setTournamentSize: React.Dispatch<React.SetStateAction<string>>
   selectedMaximiseOption: string // New prop
   setSelectedMaximiseOption: React.Dispatch<React.SetStateAction<string>> // New prop
-  selectedAlgorithm: string // New prop
-  setSelectedAlgorithm: React.Dispatch<React.SetStateAction<string>> // New prop
   saveOptimisationInput?: (jsonSt: any, ui_data: any) => Promise<any> // API function for saving
   parsedStatement?: any // Strategy statement for API calls
   // The footer's Run Optimisation walks forward, and Run Market-Sim runs V2, when these are on.
@@ -37,13 +25,6 @@ interface OptimisationTabProps {
   setWalkForwardEnabled: React.Dispatch<React.SetStateAction<boolean>>
   marketSimV2Enabled: boolean
   setMarketSimV2Enabled: React.Dispatch<React.SetStateAction<boolean>>
-  // Market settings (V1 and V2) and V2's scoring inputs; the page owns them for the footer.
-  robustInputs: RobustOptimisationInputs
-  setRobustInputs: React.Dispatch<React.SetStateAction<RobustOptimisationInputs>>
-  marketInputs: MarketInputs
-  setMarketInputs: React.Dispatch<React.SetStateAction<MarketInputs>>
-  isMarketSimulationRunning?: boolean
-  isRobustOptimisationRunning?: boolean
 }
 
 interface OptimisationForm {
@@ -74,32 +55,13 @@ export function OptimisationTab({
   setTournamentSize,
   selectedMaximiseOption, // Destructure new prop
   setSelectedMaximiseOption, // Destructure new prop
-  selectedAlgorithm, // Destructure new prop
-  setSelectedAlgorithm, // Destructure new prop
   saveOptimisationInput, // API function for saving
   parsedStatement, // Strategy statement for API calls
   walkForwardEnabled,
   setWalkForwardEnabled,
   marketSimV2Enabled,
   setMarketSimV2Enabled,
-  robustInputs,
-  setRobustInputs,
-  marketInputs,
-  setMarketInputs,
-  isMarketSimulationRunning,
-  isRobustOptimisationRunning,
 }: OptimisationTabProps) {
-  const robustParse = parseRobustInputs(robustInputs)
-  const setRobustInput = (key: keyof RobustOptimisationInputs, value: string | boolean) =>
-    setRobustInputs((prev) => ({ ...prev, [key]: value }))
-  const marketParse = parseMarketInputs(marketInputs)
-  const setMarketInput = (key: keyof MarketInputs, value: string | boolean) =>
-    setMarketInputs((prev) => ({ ...prev, [key]: value }))
-  // The drift generator sets its own drift, so the engine refuses zero_drift with it.
-  const zeroDriftAllowed = marketInputs.generator !== "drift"
-  // Remove local states for selectedMaximiseOption and selectedAlgorithm
-  // const [selectedMaximiseOption, setSelectedMaximiseOption] = useState<string>("")
-  // const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>("")
   const [maximiseOptions, setMaximiseOptions] = useState<string[]>([])
   const [algorithmOptions, setAlgorithmOptions] = useState<string[]>([])
   
@@ -130,7 +92,6 @@ export function OptimisationTab({
           setMaximiseOptions(maximiseOptions)
           setAlgorithmOptions(algorithmOptions)
           setSelectedMaximiseOption(maximiseOptions[0] || "") // Use prop setter
-          setSelectedAlgorithm(optimisationForm.default_algorithm || "") // Use prop setter
 
           // Set advanced settings from loaded data with null checks
           setPopulationSize(algorithmDefaults.population_size?.toString() || "100")
@@ -162,7 +123,6 @@ export function OptimisationTab({
     setMutationRate,
     setTournamentSize,
     setSelectedMaximiseOption, // Add to dependency array
-    setSelectedAlgorithm, // Add to dependency array
   ])
 
   const handleSaveOptimisationDefaults = async () => {
@@ -204,7 +164,7 @@ export function OptimisationTab({
           ...currentOptimisationForm, // Keep all existing data including parameters
           Parameters: parametersObject, // Add the transformed Parameters object
           maximise_options: maximiseOptions,
-          default_algorithm: selectedAlgorithm,
+          default_algorithm: "Genetic Algorithm",
           algorithm_options: algorithmOptions,
           algorithm_defaults: {
             population_size: Number(populationSize),
@@ -342,18 +302,6 @@ export function OptimisationTab({
 
           <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-8">
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="genetic-algorithm"
-                  className="mr-2"
-                  checked={selectedAlgorithm === "Genetic Algorithm"}
-                  onChange={(e) => setSelectedAlgorithm(e.target.checked ? "Genetic Algorithm" : "Grid Search")}
-                />
-                <label htmlFor="genetic-algorithm" className="text-white">
-                  Genetic algorithm
-                </label>
-              </div>
               <div className="flex items-center" title="Run Optimisation runs a walk-forward optimisation">
                 <input
                   type="checkbox"
@@ -527,58 +475,6 @@ export function OptimisationTab({
             </button>
           </div>
         </div>
-
-        {/* Market Simulation V2 settings: the robust score's inputs and the search budget */}
-        <div className="mt-6">
-          <h3 className="text-white text-base font-medium mb-1">Market Simulation V2 (Robust Optimisation)</h3>
-          <p className="text-gray-400 text-xs mb-3">
-            Robust Score = alpha × objective on real data + (1 − alpha) × median objective on synthetic paths.
-            The budget limits the genetic algorithm only; a grid search runs to the end or times out.
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
-            {([
-              ["alpha", "Alpha (0–1)", "0.05"],
-              ["n_paths", `Paths (${ROBUST_PATHS_MIN}–${ROBUST_PATHS_MAX})`, "1"],
-              ["seed", "Seed", "1"],
-              ["time_budget_seconds", `Time budget, s (${ROBUST_BUDGET_MIN}–${ROBUST_BUDGET_MAX.toLocaleString()})`, "60"],
-            ] as const).map(([key, label, step]) => (
-              <label key={key} className="flex flex-col text-xs text-gray-400 gap-1">
-                {label}
-                <input
-                  type="number"
-                  step={step}
-                  value={robustInputs[key]}
-                  onChange={(e) => setRobustInput(key, e.target.value)}
-                  disabled={isRobustOptimisationRunning}
-                  className="bg-[#141721] text-white rounded-md px-3 py-2 focus:outline-none disabled:opacity-50"
-                />
-              </label>
-            ))}
-            <label
-              className={`flex items-center gap-2 text-xs text-gray-400 py-2 ${zeroDriftAllowed ? "" : "opacity-50"}`}
-              title={zeroDriftAllowed
-                ? "Removes the history's trend from the synthetic paths"
-                : "Not available with the Drift generator: it sets its own drift"}
-            >
-              <input
-                type="checkbox"
-                checked={zeroDriftAllowed && robustInputs.zero_drift}
-                onChange={(e) => setRobustInput("zero_drift", e.target.checked)}
-                disabled={isRobustOptimisationRunning || !zeroDriftAllowed}
-              />
-              Zero drift
-            </label>
-          </div>
-          {robustParse.error && <p className="text-red-400 text-xs mt-2">{robustParse.error}</p>}
-        </div>
-
-        <MarketSection
-          inputs={marketInputs}
-          onChange={setMarketInput}
-          error={marketParse.error}
-          disabled={isRobustOptimisationRunning || isMarketSimulationRunning}
-        />
-        {/* Runs from the footer's Run Market-Sim (V2 when its checkbox is on) */}
       </div>
 
       {/* Walk Forward Optimisation Settings Modal */}

@@ -3,10 +3,11 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Home, User, LogOut, Menu, X, BarChart2 } from "lucide-react"
+import { Home, User, LogOut, Menu, X, BarChart2, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getUserProfile } from "@/app/AllApiCalls"
 import { resolveBackendUrl } from "@/lib/api-base"
+import { usePlatformSettings } from "@/lib/platform-settings"
 
 interface MobileSidebarProps {
   currentPage?: string
@@ -20,6 +21,7 @@ export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
     email: "",
     profile_image: null as string | null,
   })
+  const isAdmin = usePlatformSettings().settings.is_admin
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -160,6 +162,19 @@ export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
               <User className="w-6 h-6" />
               <span>Profile</span>
             </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className={cn(
+                  "flex items-center gap-3 transition-colors",
+                  currentPage === "admin" ? "text-[#6BCAE2]" : "text-white hover:text-[#6BCAE2]",
+                )}
+                onClick={() => setIsOpen(false)}
+              >
+                <Shield className="w-6 h-6" />
+                <span>Admin</span>
+              </Link>
+            )}
           </nav>
 
           <button

@@ -2,11 +2,12 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Home, LogOut } from "lucide-react"
+import { Home, LogOut, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState, useEffect } from "react"
 import { getUserProfile } from "@/app/AllApiCalls"
 import { resolveBackendUrl } from "@/lib/api-base"
+import { usePlatformSettings } from "@/lib/platform-settings"
 
 interface SidebarProps {
   currentPage?: string
@@ -20,6 +21,7 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
     email: "",
     profile_image: null as string | null,
   })
+  const isAdmin = usePlatformSettings().settings.is_admin
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -67,6 +69,18 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
           <Home className="w-6 h-6 mb-1" />
           <span>Home</span>
         </Link>
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className={cn(
+              "flex flex-col items-center text-xs transition-colors",
+              currentPage === "admin" ? "text-[#6BCAE2]" : "text-white hover:text-[#6BCAE2]",
+            )}
+          >
+            <Shield className="w-6 h-6 mb-1" />
+            <span>Admin</span>
+          </Link>
+        )}
         <div 
           className="relative group"
           onMouseEnter={() => setShowProfileTooltip(true)}

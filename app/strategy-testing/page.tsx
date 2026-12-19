@@ -123,15 +123,7 @@ import { MetaAPIDebugModal } from "@/components/metaapi-debug-modal"
 import { CustomStrategyBacktestResults } from "@/components/custom-strategy-backtest-results"
 import { RunCostSummary } from "@/components/run-cost-summary"
 import { RobustOptimisationView, SimulationResultsView } from "@/components/simulation-results-view"
-import {
-  ROBUST_BUDGET_MAX,
-  ROBUST_BUDGET_MIN,
-  ROBUST_DEFAULT_INPUTS,
-  parseRobustInputs,
-  type RobustOptimisationInputs,
-  type RobustOptimisationSettings,
-} from "@/lib/robust-optimisation"
-import { MARKET_DEFAULT_INPUTS, parseMarketInputs, type MarketInputs, type MarketSpec } from "@/lib/market-spec"
+import { executionBlocker, usePlatformSettings } from "@/lib/platform-settings"
 import { OverfittingPanel } from "@/components/overfitting-panel"
 import { SimulationHistoryList } from "@/components/simulation-history-list"
 import { WalkForwardResultsView } from "@/components/walk-forward-results-view"
@@ -208,8 +200,8 @@ const DEV_MODE_OPTIMISATION_OBJECTIVES = [
   'Max. Drawdown [%]', 'SQN', 'Expectancy [%]',
 ]
 
-// The optimiser's algorithm names, exactly as the backend spells them.
-const OPTIMISATION_ALGORITHMS = ['Genetic Algorithm', 'Grid Search', 'Baysian Optimisation']
+// Every optimisation runs the genetic algorithm, spelled as the backend expects.
+const OPTIMISATION_ALGORITHM = 'Genetic Algorithm'
 
 // Why a backtest of a copied optimisation set can differ from its row. The
 // optimiser's backtests close each trade before the next (exclusive_orders);
@@ -516,13 +508,12 @@ export default function StrategyTestingPage() {
 
   // New states for OptimisationTab
   const [selectedMaximiseOption, setSelectedMaximiseOption] = useState<string>("")
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>("")
+  const selectedAlgorithm = OPTIMISATION_ALGORITHM
   // Footer run buttons: Run Optimisation walks forward when checked; Run Market-Sim runs V2 when checked.
   const [walkForwardEnabled, setWalkForwardEnabled] = useState(false)
   const [marketSimV2Enabled, setMarketSimV2Enabled] = useState(false)
-  // Owned here, not in OptimisationTab, so the footer's Run Market-Sim can read them.
-  const [robustInputs, setRobustInputs] = useState<RobustOptimisationInputs>(ROBUST_DEFAULT_INPUTS)
-  const [marketInputs, setMarketInputs] = useState<MarketInputs>(MARKET_DEFAULT_INPUTS)
+  // Admin-set platform settings (../AnyQuant/docs/admin-settings.md); the backend enforces the same.
+  const { settings: platformSettings } = usePlatformSettings()
 
   // Add new states for optimisation result and heatmap
   const [optimisationResult, setOptimisationResult] = useState<any>(null)
@@ -540,8 +531,6 @@ export default function StrategyTestingPage() {
   }, [optimisationResult, walkForwardResult])
   const [isSimulationRunning, setIsSimulationRunning] = useState(false)
   const [showSimulationCostDialog, setShowSimulationCostDialog] = useState(false)
-  // The market the open cost dialog will start the Simulation Check with.
-  const [simulationMarket, setSimulationMarket] = useState<MarketSpec | null>(null)
   const [simulationProgress, setSimulationProgress] = useState<any>(null)
   // The run being polled. Polling stops as soon as this no longer matches,
   // so a cancel or a newer run silences a request already in flight.
@@ -1165,9 +1154,6 @@ export default function StrategyTestingPage() {
           if (maximiseOpts.length > 0) {
             setSelectedMaximiseOption(maximiseOpts[0] || "")
           }
-          if (optimisationForm.default_algorithm) {
-            setSelectedAlgorithm(optimisationForm.default_algorithm || "")
-          }
           setPopulationSize(algorithmDefaults.population_size?.toString() || "100")
           setGenerations(algorithmDefaults.generations?.toString() || "50")
           setMutationRate(algorithmDefaults.mutation_rate?.toString() || "0.1")
@@ -1176,7 +1162,6 @@ export default function StrategyTestingPage() {
           console.error("Error parsing optimisation_form from localStorage:", error)
           // Set default values if parsing fails
           setSelectedMaximiseOption("Return [%]")
-          setSelectedAlgorithm("Genetic Algorithm")
           setPopulationSize("100")
           setGenerations("50")
           setMutationRate("0.1")
@@ -1185,7 +1170,6 @@ export default function StrategyTestingPage() {
       } else {
         // Set default values if no optimisation_form exists
         setSelectedMaximiseOption("Return [%]")
-        setSelectedAlgorithm("Genetic Algorithm")
         setPopulationSize("100")
         setGenerations("50")
         setMutationRate("0.1")
@@ -1323,7 +1307,8 @@ export default function StrategyTestingPage() {
               if (customRows.length > 0) {
                 const baseForm = strategyData.optimisation_form || {
                   parameters: [],
-                  maximise_options: [],
+                  // The backend sends Developer Mode strategies no form, so no objectives either.
+                  maximise_options: isCustomStrategy ? DEV_MODE_OPTIMISATION_OBJECTIVES : [],
                   algorithm_options: [],
                   default_algorithm: "",
                   algorithm_defaults: { population_size: 100, generations: 50, mutation_rate: 0.1, tournament_size: 3 },
@@ -1362,9 +1347,6 @@ export default function StrategyTestingPage() {
 
               if (maximiseOpts.length > 0) {
                 setSelectedMaximiseOption(maximiseOpts[0] || "")
-              }
-              if (optimisationForm.default_algorithm) {
-                setSelectedAlgorithm(optimisationForm.default_algorithm || "")
               }
               setPopulationSize(algorithmDefaults.population_size?.toString() || "100")
               setGenerations(algorithmDefaults.generations?.toString() || "50")
@@ -1466,7 +1448,6 @@ export default function StrategyTestingPage() {
               localStorage.setItem("optimisation_form", JSON.stringify(merged))
               const optimisationForm = merged
               setSelectedMaximiseOption(optimisationForm.maximise_options[0] || "")
-              setSelectedAlgorithm(optimisationForm.default_algorithm || "")
               setPopulationSize(optimisationForm.algorithm_defaults.population_size.toString())
               setGenerations(optimisationForm.algorithm_defaults.generations.toString())
               setMutationRate(optimisationForm.algorithm_defaults.mutation_rate.toString())
@@ -2381,8 +2362,7 @@ export default function StrategyTestingPage() {
         strategy_id: Number(customStrategyId),
         parameters,
         maximise: mapMaximiseToCustomObjective(selectedMaximiseOption),
-        // Unset until the tab picks one; the backend then runs the GA.
-        algorithm: OPTIMISATION_ALGORITHMS.includes(selectedAlgorithm) ? selectedAlgorithm : null,
+        algorithm: selectedAlgorithm,
         algorithm_params: {
           population_size: Number(populationSize),
           generations: Number(generations),
@@ -3288,7 +3268,7 @@ export default function StrategyTestingPage() {
     return overrides
   }
 
-  const handleRunMarketSimulation = (market: MarketSpec) => {
+  const handleRunMarketSimulation = () => {
     if (!parsedStatement) {
       showToast("Strategy statement is missing or not parsed!", 'error')
       return
@@ -3309,7 +3289,6 @@ export default function StrategyTestingPage() {
     }
     // Checked before the cost dialog, as for a droplet optimisation: the run is
     // billed, so a request the backend would reject never gets that far.
-    setSimulationMarket(market)
     setShowSimulationCostDialog(true)
   }
 
@@ -3318,7 +3297,8 @@ export default function StrategyTestingPage() {
     if (!parsedStatement || isSimulationRunning) return
 
     try {
-      const params: any = { strategy_type: simulationStrategyType, market: simulationMarket }
+      // Paths, seed and market are left out: the backend applies the platform's settings.
+      const params: any = { strategy_type: simulationStrategyType }
       if (isDevModeStrategy) {
         params.custom_strategy_id = simulationStrategyId
         params.statement = devModeSimulationOverrides()
@@ -3374,14 +3354,12 @@ export default function StrategyTestingPage() {
   // and the finished job opens like a cloud run from history.
   // -------------------------------------------------------------------------
 
-  // The settings the open cost dialog will start the run with.
-  const [robustSettings, setRobustSettings] = useState<RobustOptimisationSettings | null>(null)
   const [showRobustCostDialog, setShowRobustCostDialog] = useState(false)
   // isLoading2 is shared with the other optimisations; this says the run is V2.
   const [isRobustRunActive, setIsRobustRunActive] = useState(false)
 
   /** Why V2 can't run now, or null. Mirrors the backend's 400s, so nothing billed starts. */
-  const robustOptimisationBlocker = (settings: RobustOptimisationSettings): string | null => {
+  const robustOptimisationBlocker = (): string | null => {
     if (!parsedStatement) return "Strategy statement is missing or not parsed!"
     if (isOptimisationRunActive || isLoading3) return "Another optimisation is running. Wait for it or cancel it first."
     if (parsedStatement.entry_at === "tick" || parsedStatement.exit_at === "tick") {
@@ -3419,18 +3397,14 @@ export default function StrategyTestingPage() {
     if (!searchRows.some((p: any) => p?.optimise)) {
       return "Mark at least one parameter as Optimise in the Properties tab"
     }
-    if (!Number.isInteger(settings.time_budget_seconds)
-      || settings.time_budget_seconds < ROBUST_BUDGET_MIN || settings.time_budget_seconds > ROBUST_BUDGET_MAX) {
-      return `Time budget must be between ${ROBUST_BUDGET_MIN} and ${ROBUST_BUDGET_MAX.toLocaleString()} seconds`
-    }
     if (!useMetaAPI && requiredTimeframes.length > uploadedFiles.length) {
       return "Not enough files uploaded for the required timeframes"
     }
     return null
   }
 
-  const handleRunRobustOptimisation = (settings: RobustOptimisationSettings) => {
-    const blocker = robustOptimisationBlocker(settings)
+  const handleRunRobustOptimisation = () => {
+    const blocker = robustOptimisationBlocker()
     if (blocker) {
       showToast(blocker, 'error')
       return
@@ -3442,33 +3416,21 @@ export default function StrategyTestingPage() {
       ? rows.filter((p: any) => typeof p?.encoding === "string" && p.encoding.startsWith(`custom:strategy:${simulationStrategyId}:`))
       : undefined
     if (!hasCompleteOptimisationRanges(checkedRows)) return
-    setRobustSettings(settings)
     setShowRobustCostDialog(true)
   }
 
   /** Footer Run Market-Sim: V1 checks one parameter set; V2 (checkbox) optimises on synthetic paths. */
   const handleRunMarketSim = () => {
-    const marketParse = parseMarketInputs(marketInputs)
-    if (!marketParse.market) {
-      showToast(`Market settings (Optimisation tab): ${marketParse.error}`, 'error')
+    // Both always run on a droplet (runSimulation / runRobustOptimisation send execution "cloud").
+    const disabled = marketSimV2Enabled
+      ? executionBlocker(platformSettings, "robust.execution", "cloud", "Market-Sim V2")
+      : executionBlocker(platformSettings, "simulation.execution", "cloud", "Market-Sim")
+    if (disabled) {
+      showToast(disabled, 'error')
       return
     }
-    if (!marketSimV2Enabled) {
-      handleRunMarketSimulation(marketParse.market)
-      return
-    }
-    const robustParse = parseRobustInputs(robustInputs)
-    if (!robustParse.settings) {
-      showToast(`Market Simulation V2 settings (Optimisation tab): ${robustParse.error}`, 'error')
-      return
-    }
-    // The drift generator sets its own drift, so the engine refuses zero_drift with it.
-    const zeroDriftAllowed = marketInputs.generator !== "drift"
-    handleRunRobustOptimisation({
-      ...robustParse.settings,
-      zero_drift: zeroDriftAllowed && robustParse.settings.zero_drift,
-      market: marketParse.market,
-    })
+    if (marketSimV2Enabled) handleRunRobustOptimisation()
+    else handleRunMarketSimulation()
   }
 
   /** Show a finished cloud optimisation job in the Results tab, as history opens one. */
@@ -3542,10 +3504,8 @@ export default function StrategyTestingPage() {
 
   const handleRobustCostConfirmation = async () => {
     setShowRobustCostDialog(false)
-    const settings = robustSettings
-    if (!settings) return
     // Re-checked: state may have changed while the dialog was open.
-    const blocker = robustOptimisationBlocker(settings)
+    const blocker = robustOptimisationBlocker()
     if (blocker) {
       showToast(blocker, 'error')
       return
@@ -3560,8 +3520,9 @@ export default function StrategyTestingPage() {
       }
       const storedForm = readStoredOptimisationForm()
       const params: any = {
+        // Alpha, paths, seed, time budget and market are left out: the backend
+        // applies the platform's settings.
         strategy_type: simulationStrategyType,
-        ...settings,
         // The search, as a GA cloud job sends it.
         optimisation_form: storedForm ? optimisationFormPayload(storedForm, isDevModeStrategy, hyperParameters) : null,
       }
@@ -4560,6 +4521,13 @@ export default function StrategyTestingPage() {
    * Step 1: Handle optimization with droplets - show cost dialog
    */
   const handleOptimizationWithDroplets = async (type: 'regular' | 'walk_forward') => {
+    const disabled = type === 'walk_forward'
+      ? executionBlocker(platformSettings, "walk_forward.execution", "cloud", "Walk-forward optimisation")
+      : executionBlocker(platformSettings, "optimisation.execution", "cloud", "Optimisation")
+    if (disabled) {
+      showToast(disabled, 'error')
+      return
+    }
     // Check before the cost dialog — a droplet run is billed, so an incomplete
     // search space should never get as far as the confirmation prompt.
     if (!hasCompleteOptimisationRanges()) return
@@ -6497,20 +6465,12 @@ export default function StrategyTestingPage() {
                       setTournamentSize={setTournamentSize}
                       selectedMaximiseOption={selectedMaximiseOption} // New prop
                       setSelectedMaximiseOption={setSelectedMaximiseOption} // New prop
-                      selectedAlgorithm={selectedAlgorithm} // New prop
-                      setSelectedAlgorithm={setSelectedAlgorithm} // New prop
                       saveOptimisationInput={saveOptimisationInput} // API function for saving
                       parsedStatement={parsedStatement} // Strategy statement for API calls
                       walkForwardEnabled={walkForwardEnabled}
                       setWalkForwardEnabled={setWalkForwardEnabled}
                       marketSimV2Enabled={marketSimV2Enabled}
                       setMarketSimV2Enabled={setMarketSimV2Enabled}
-                      robustInputs={robustInputs}
-                      setRobustInputs={setRobustInputs}
-                      marketInputs={marketInputs}
-                      setMarketInputs={setMarketInputs}
-                      isMarketSimulationRunning={isSimulationRunning}
-                      isRobustOptimisationRunning={isRobustRunActive}
                     />
                   </>
                 )}
@@ -6875,10 +6835,8 @@ export default function StrategyTestingPage() {
                 onClose={() => setShowRobustCostDialog(false)}
                 onConfirm={handleRobustCostConfirmation}
                 optimizationType="robust"
-                timeBudgetSeconds={robustSettings?.time_budget_seconds}
                 notes={[
                   ...(isDevModeStrategy ? [] : ["Runs the saved strategy: unsaved edits are not included. Save first if you changed it."]),
-                  "The time budget limits the genetic algorithm only. A grid search runs to the end or times out.",
                 ]}
               />
               <OptimizationCostDialog

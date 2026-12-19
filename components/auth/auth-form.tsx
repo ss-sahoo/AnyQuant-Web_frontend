@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation"
 import { Eye, EyeOff } from "lucide-react"
 import { GoogleIcon } from "@/components/auth/google-icon"
 import { AppleIcon } from "@/components/auth/apple-icon"
-import { createAccount, sendOtpEmail, loginUser } from "@/app/AllApiCalls"
+import { createAccount, sendOtpEmail, loginUser, getPlatformSettings } from "@/app/AllApiCalls"
+import { invalidatePlatformSettings } from "@/lib/platform-settings"
 
 interface AuthFormProps {
   activeTab: "login" | "signup"
@@ -63,8 +64,14 @@ export function AuthForm({ activeTab, setActiveTab }: AuthFormProps) {
         const data = await loginUser({ email, password })
         localStorage.setItem("auth_token", data.access)
         localStorage.setItem("user_id", data.user_id)
+        // Cached settings may belong to the previous user of this tab.
+        invalidatePlatformSettings()
 
-        router.push("/home")
+        // Staff land on the admin dashboard; a failed check just means /home.
+        const isAdmin = await getPlatformSettings()
+          .then((settings: any) => settings?.is_admin === true)
+          .catch(() => false)
+        router.push(isAdmin ? "/admin" : "/home")
         
       } else {
         await createAccount({ username: fullname, email, password })

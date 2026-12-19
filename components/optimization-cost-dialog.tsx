@@ -10,8 +10,6 @@ interface OptimizationCostDialogProps {
   onClose: () => void
   onConfirm: () => void
   optimizationType: 'regular' | 'walk_forward' | 'simulation' | 'robust'
-  /** Robust only: prices the quote for this search budget. */
-  timeBudgetSeconds?: number
   /** Shown under the quote, e.g. what the run does and doesn't include. */
   notes?: string[]
   /** Walk-forward only: fetches /api/walk-forward-estimate/ before submit. */
@@ -46,7 +44,6 @@ export const OptimizationCostDialog: React.FC<OptimizationCostDialogProps> = ({
   onClose,
   onConfirm,
   optimizationType,
-  timeBudgetSeconds,
   notes,
   fetchWalkForwardEstimate,
 }) => {
@@ -81,18 +78,14 @@ export const OptimizationCostDialog: React.FC<OptimizationCostDialogProps> = ({
       setWfEstimate(null)
       setWfEstimateLoading(false)
     }
-  }, [isOpen, timeBudgetSeconds, optimizationType])
+  }, [isOpen, optimizationType])
 
   const loadCosts = async () => {
     try {
       setLoading(true)
       setError('')
       setCosts(null)
-      const costData = await getOptimizationCosts(
-        optimizationType === 'robust' && timeBudgetSeconds != null
-          ? { time_budget_seconds: timeBudgetSeconds }
-          : undefined,
-      )
+      const costData = await getOptimizationCosts()
       console.log(' Cost data received:', costData)
       setCosts(costData)
     } catch (err: any) {
@@ -186,15 +179,6 @@ export const OptimizationCostDialog: React.FC<OptimizationCostDialogProps> = ({
                   </span>
                 </div>
                 
-                {optimizationType === 'robust' && timeBudgetSeconds != null && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-400">Time Budget:</span>
-                    <span className="text-white font-semibold">
-                      {timeBudgetSeconds.toLocaleString()} s
-                    </span>
-                  </div>
-                )}
-
                 <div className="text-sm text-gray-300 mt-2">
                   {currentCostInfo.description}
                 </div>
