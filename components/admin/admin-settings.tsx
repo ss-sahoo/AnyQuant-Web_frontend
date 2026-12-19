@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Lock, RotateCcw, Save } from "lucide-react"
-import { useToast } from "@/components/ui/use-toast"
+import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast"
 import { getAdminPlatformSettings, updateAdminPlatformSettings } from "@/app/AllApiCalls"
 import {
   invalidatePlatformSettings,
@@ -42,6 +42,14 @@ interface Draft {
   locked?: boolean
   allowed?: (string | boolean)[]
   choiceDefault?: string | boolean | null
+}
+
+/** Message shown in the centre of the page after a save attempt. */
+interface Notice {
+  id: number
+  title: string
+  description?: string
+  variant?: "destructive"
 }
 
 const numToText = (v: unknown) => (v == null ? "" : String(v))
@@ -114,7 +122,6 @@ const sameValue = (a: SettingValue | undefined, b: SettingValue | undefined) => 
 const optionLabel = (o: string | boolean) => (o === true ? "On" : o === false ? "Off" : o === "local" ? "Server (local)" : o === "cloud" ? "Cloud (droplet)" : o)
 
 export function AdminSettings() {
-  const { toast } = useToast()
   const [doc, setDoc] = useState<AdminSettingsDocument | null>(null)
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   // Keys to reset to their code default on save (sent as null).
@@ -123,6 +130,10 @@ export function AdminSettings() {
   const [section, setSection] = useState<string>("")
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+
+  // A new id remounts the toast, so a repeated message restarts its timer.
+  const notify = (message: Omit<Notice, "id">) => setNotice({ ...message, id: Date.now() })
 
   const apply = (body: AdminSettingsDocument) => {
     setDoc(body)
@@ -211,14 +222,14 @@ export function AdminSettings() {
       setErrors(pending.errors)
       const first = doc.settings.find((e) => pending.errors[e.key])
       if (first) setSection(first.section)
-      toast({ title: "Fix the highlighted settings", variant: "destructive" })
+      notify({ title: "Fix the highlighted settings", variant: "destructive" })
       return
     }
     setSaving(true)
     try {
       apply(await updateAdminPlatformSettings(pending.changes))
       invalidatePlatformSettings()
-      toast({ title: "Settings saved", description: "They apply to the next run of every user." })
+      notify({ title: "Settings saved", description: "They apply to the next run of every user." })
     } catch (e: any) {
       // The backend rejects all or nothing, naming one key: "<key>: <reason>" or "<key>.<field> ...".
       const message: string = e?.message || "Settings not saved"
@@ -230,7 +241,7 @@ export function AdminSettings() {
         setErrors({ [key]: message })
         setSection(doc.settings.find((s) => s.key === key)!.section)
       }
-      toast({ title: "Settings not saved", description: message, variant: "destructive" })
+      notify({ title: "Settings not saved", description: message, variant: "destructive" })
     } finally {
       setSaving(false)
     }
@@ -323,6 +334,26 @@ export function AdminSettings() {
           </div>
         </div>
       </div>
+
+      {/* Own viewport: the app-wide one sits bottom right, over Discard and Save. */}
+      <ToastProvider duration={5000}>
+        {notice && (
+          <Toast
+            key={notice.id}
+            variant={notice.variant}
+            onOpenChange={(open) => !open && setNotice(null)}
+            // globals.css sets --background to a hex, which makes bg-background transparent; give it valid HSL here.
+            className="[--background:231_25%_16%] [--foreground:0_0%_100%] [--border:217_19%_27%]"
+          >
+            <div className="grid gap-1">
+              <ToastTitle>{notice.title}</ToastTitle>
+              {notice.description && <ToastDescription>{notice.description}</ToastDescription>}
+            </div>
+            <ToastClose />
+          </Toast>
+        )}
+        <ToastViewport className="inset-0 sm:inset-0 m-auto h-fit max-w-[420px]" />
+      </ToastProvider>
     </div>
   )
 }
