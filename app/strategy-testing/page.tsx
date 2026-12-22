@@ -128,6 +128,7 @@ import { OverfittingPanel } from "@/components/overfitting-panel"
 import { SimulationHistoryList } from "@/components/simulation-history-list"
 import { WalkForwardResultsView } from "@/components/walk-forward-results-view"
 import { runCostTimingFromJob, runCostTimingFromLocal } from "@/lib/run-cost-timing"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
 
 /* ------------------------------------------------------------------ *
  * In-flight optimisation handoff
@@ -427,6 +428,8 @@ export default function StrategyTestingPage() {
   // Used only to cross-check an explicit slot assignment and warn on mismatch —
   // never to reassign, since raw MT4/MT5 exports don't cadence-detect reliably.
   const [fileTimeframeMinutes, setFileTimeframeMinutes] = useState<Record<string, number>>({})
+  // CSVs still being read for their cadence; a large file takes seconds.
+  const [readingFiles, setReadingFiles] = useState<string[]>([])
   // Explicit binding of a required timeframe slot to the file the user dropped
   // into it: timeframe -> filename. This is the source of truth for which file
   // is submitted under which slot; it removes the old upload-order guessing.
@@ -1824,6 +1827,8 @@ export default function StrategyTestingPage() {
           })
           setUploadError(`Could not read "${file.name}". Please try uploading it again.`)
         }
+        reader.onloadend = () => setReadingFiles((prev) => prev.filter((f) => f !== file.name))
+        setReadingFiles((prev) => (prev.includes(file.name) ? prev : [...prev, file.name]))
         reader.readAsText(file)
       } else {
         // For .py files, just accept them
@@ -1976,6 +1981,7 @@ export default function StrategyTestingPage() {
       filename,
       detectedMinutes,
       cadenceOk,
+      reading: filename != null && readingFiles.includes(filename),
       variables: variablesForTimeframe(dataMapping, timeframe),
     }
   })
@@ -6852,11 +6858,7 @@ export default function StrategyTestingPage() {
                   <div className="bg-[#1A1D2D] rounded-lg shadow-lg p-8 max-w-md w-full">
                     <div className="flex flex-col items-center">
                       {/* Spinner */}
-                      <div className="relative w-20 h-20 mb-6">
-                        <div className="absolute top-0 left-0 w-full h-full">
-                          <div className="w-20 h-20 border-4 border-gray-600 border-t-[#85e1fe] rounded-full animate-spin"></div>
-                        </div>
-                      </div>
+                      <LoadingSpinner size={64} className="mb-6" />
 
                       {/* Loading Text */}
                       <h3 className="text-xl font-semibold text-white mb-2">
@@ -7094,7 +7096,11 @@ export default function StrategyTestingPage() {
               : "border-white text-white hover:bg-white/10"
               } ${isLoading ? "border-red-500 text-red-500 bg-red-500/10" : ""}`}
           >
-            {isLoading ? "Cancel Backtest" : "Run Backtest"}
+            {isLoading ? (
+              <span className="flex items-center justify-center gap-2">
+                <LoadingSpinner size={16} /> Cancel Backtest
+              </span>
+            ) : "Run Backtest"}
           </button>
 
           {/* Run Optimisation: a cloud job, walk-forward when the Optimisation tab's checkbox is on.
@@ -7114,10 +7120,13 @@ export default function StrategyTestingPage() {
                   : "border-white text-white hover:bg-white/10"
                   } ${isCreatingOptimizationJob ? "border-yellow-500 text-yellow-500 bg-yellow-500/10" : ""} ${localRunActive ? "border-red-500 text-red-500 bg-red-500/10" : ""} disabled:opacity-50`}
               >
-                {isCreatingOptimizationJob ? "Creating Job..."
-                  : isLoading3 ? "Cancel Walk Forward"
-                    : localRunActive ? "Cancel Optimisation"
-                      : walkForwardEnabled ? "Run Optimisation (Walk Forward)" : "Run Optimisation"}
+                <span className="flex items-center justify-center gap-2">
+                  {(isCreatingOptimizationJob || localRunActive) && <LoadingSpinner size={16} />}
+                  {isCreatingOptimizationJob ? "Creating Job..."
+                    : isLoading3 ? "Cancel Walk Forward"
+                      : localRunActive ? "Cancel Optimisation"
+                        : walkForwardEnabled ? "Run Optimisation (Walk Forward)" : "Run Optimisation"}
+                </span>
               </button>
             )
           })()}

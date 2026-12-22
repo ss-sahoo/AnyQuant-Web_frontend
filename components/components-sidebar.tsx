@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Search, Loader2, Edit2, Trash2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { listCustomComponents, deleteCustomComponent, getCustomComponent } from "@/app/AllApiCalls"
 
 interface CustomComponent {
@@ -436,7 +437,7 @@ export function ComponentsSidebar({ onComponentSelect, onEditCustomComponent, wi
 
           {isLoadingCustom ? (
             <div className="flex items-center justify-center py-4">
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <LoadingSpinner size={20} />
               <span className="ml-2 text-sm text-gray-400">Loading...</span>
             </div>
           ) : customError ? (
@@ -553,7 +554,7 @@ export function ComponentsSidebar({ onComponentSelect, onEditCustomComponent, wi
 
           {isLoadingCustom ? (
             <div className="flex items-center justify-center py-4">
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <LoadingSpinner size={20} />
             </div>
           ) : customBehaviors.length === 0 ? (
             <p className="text-sm text-gray-500">No custom behaviors yet. Create one in Developer Mode.</p>
@@ -665,7 +666,7 @@ export function ComponentsSidebar({ onComponentSelect, onEditCustomComponent, wi
 
           {isLoadingCustom ? (
             <div className="flex items-center justify-center py-4">
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <LoadingSpinner size={20} />
             </div>
           ) : customTradeManagement.length === 0 ? (
             <p className="text-sm text-gray-500">No custom trade management yet. Create one in Developer Mode.</p>

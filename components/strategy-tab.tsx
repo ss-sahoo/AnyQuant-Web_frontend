@@ -2,6 +2,7 @@
 
 import type React from "react"
 import { useState } from "react"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
 
 export interface SlotAssignment {
   timeframe: string
@@ -9,6 +10,8 @@ export interface SlotAssignment {
   detectedMinutes?: number
   // true = cadence matches slot, false = mismatch, undefined = not measured.
   cadenceOk?: boolean
+  // The file is still being read for its cadence.
+  reading?: boolean
   // Code strategies only: the data variables this file is loaded into.
   variables?: string[]
 }
@@ -110,7 +113,11 @@ export function StrategyTab({
                         {filled ? (
                           <div className="flex flex-col min-w-0">
                             <span className="text-sm truncate">{slot.filename}</span>
-                            {mismatch ? (
+                            {slot.reading ? (
+                              <span className="flex items-center gap-2 text-xs text-gray-400">
+                                <LoadingSpinner size={12} /> Reading file...
+                              </span>
+                            ) : mismatch ? (
                               <span className="text-xs text-yellow-400">
                                 Looks like {minutesToLabel(slot.detectedMinutes)} data. Submitting as {slot.timeframe}
                               </span>

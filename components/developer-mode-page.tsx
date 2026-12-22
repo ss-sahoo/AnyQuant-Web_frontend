@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { LoadingOverlay, LoadingSpinner } from "@/components/ui/loading-spinner"
 import { ArrowLeft, Code, FileCode, AlertCircle, CheckCircle, Loader2, Save, Play, ChevronDown, FlaskConical, Trash2, Edit3, List, Maximize2 } from "lucide-react"
 import dynamic from "next/dynamic"
 import { UnsavedChangesModal } from "./modals/unsaved-changes-modal"
@@ -751,6 +752,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
   const [code, setCode] = useState(PYTHON_COMPONENT_TEMPLATE)
   const [isCompiling, setIsCompiling] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isOpeningStrategy, setIsOpeningStrategy] = useState(false)
   const [compileResult, setCompileResult] = useState<CompileResult | null>(null)
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false)
   const [showComponentTypeDropdown, setShowComponentTypeDropdown] = useState(false)
@@ -826,6 +828,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
 
   const handleLoadStrategy = async (strategyId: number) => {
     if (!onLoadStrategy) return
+    setIsOpeningStrategy(true)
     try {
       const strategy = await onLoadStrategy(strategyId)
       setCodeType("strategy")  // Set code type to strategy
@@ -859,6 +862,8 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
         message: "Could not load the strategy (it may have been deleted). Starting from the template.",
         errors: [{ message: String(error), type: "error" }],
       })
+    } finally {
+      setIsOpeningStrategy(false)
     }
   }
 
@@ -1253,6 +1258,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
 
   return (
     <div className={`${variant === "inline" ? "h-full" : "h-screen"} bg-[#141721] flex flex-col overflow-hidden`}>
+      {isOpeningStrategy && <LoadingOverlay message="Opening strategy..." />}
       {/* Header */}
       <div className="bg-[#1A1D24] border-b border-[#2A2D42] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -1288,8 +1294,8 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
               disabled={isSaving}
               className="flex items-center gap-2 px-4 py-2 bg-[#2A2D42] text-white rounded-lg hover:bg-[#3A3D52] transition-colors disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              Save Draft
+              {isSaving ? <LoadingSpinner size={16} /> : <Save className="w-4 h-4" />}
+              {isSaving ? "Saving..." : "Save Draft"}
             </button>
             <button
               onClick={handleCompile}
@@ -1431,7 +1437,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                 <div className="mt-2 bg-[#151718] border border-[#2A2D42] rounded-lg overflow-hidden">
                   {isLoadingStrategies ? (
                     <div className="p-4 text-center text-gray-400">
-                      <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
+                      <LoadingSpinner size={20} className="mx-auto mb-2" />
                       Loading strategies...
                     </div>
                   ) : customStrategies.length === 0 ? (

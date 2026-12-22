@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Sidebar } from "@/components/sidebar"
 import { MobileSidebar } from "@/components/mobile-sidebar"
 import AuthGuard from "@/hooks/useAuthGuard"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
 
 // Trade can have different formats from the API
 interface Trade {
@@ -132,7 +133,7 @@ function CustomBacktestResultsClient() {
           <main className="flex-1 flex flex-col relative ml-[63px]">
             <div className="flex items-center justify-center h-screen">
               <div className="text-center">
-                <div className="w-8 h-8 border-4 border-gray-600 border-t-[#85e1fe] rounded-full animate-spin mx-auto mb-4"></div>
+                <LoadingSpinner className="mx-auto mb-4" />
                 <p className="text-gray-400">Loading backtest results...</p>
               </div>
             </div>
@@ -543,7 +544,7 @@ export default function CustomBacktestResultsPage() {
           <main className="flex-1 flex flex-col relative ml-[63px]">
             <div className="flex items-center justify-center h-screen">
               <div className="text-center">
-                <div className="w-8 h-8 border-4 border-gray-600 border-t-[#85e1fe] rounded-full animate-spin mx-auto mb-4"></div>
+                <LoadingSpinner className="mx-auto mb-4" />
                 <p className="text-gray-400">Loading...</p>
               </div>
             </div>

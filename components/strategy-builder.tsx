@@ -25,6 +25,7 @@ import { VwapSettingsModal } from "@/components/modals/vwap-settings-modal"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { createStatement, editStrategy, createCustomComponent, validateCustomComponentCode, activateCustomComponent, listCustomComponents, createCustomStrategy, validateCustomStrategyCode, getCustomStrategyTemplate, updateCustomStrategy, listCustomStrategies, deleteCustomStrategy, getCustomStrategy, updateCustomComponent, fetchStatementDetail, validateStrategy } from "@/app/AllApiCalls"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { mergeOptimisationForm } from "@/lib/optimisation-form-merge"
 import { bbandsInputParams } from "@/lib/indicator-contract"
 import type { JSX } from "react/jsx-runtime"
@@ -6596,7 +6597,11 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
               disabled={isSavingDraft || isProceeding}
               className="px-8 py-3 bg-[#151718] rounded-full text-white hover:bg-gray-700 disabled:opacity-60"
             >
-              {isSavingDraft ? "Saving..." : "Save"}
+              {isSavingDraft ? (
+                <span className="flex items-center gap-2">
+                  <LoadingSpinner size={16} /> Saving...
+                </span>
+              ) : "Save"}
             </button>
             <button
               className="px-8 py-3 bg-[#85e1fe] rounded-full text-black hover:bg-[#5AB9D1] disabled:opacity-60"
@@ -6604,7 +6609,11 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
               disabled={isSavingDraft || isProceeding}
               title="Save and open in the Strategy Tester"
             >
-              {isProceeding ? "Opening..." : "Tester"}
+              {isProceeding ? (
+                <span className="flex items-center gap-2">
+                  <LoadingSpinner size={16} /> Opening...
+                </span>
+              ) : "Tester"}
             </button>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { AuthForm } from "@/components/auth/auth-form"
 import { Logo } from "@/components/auth/logo"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
 
 export default function AuthPage() {
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login")
@@ -25,8 +26,8 @@ export default function AuthPage() {
   // Show loading state while checking authentication
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex justify-center items-center">
-        <div className="text-white">Loading...</div>
+      <div className="min-h-screen bg-black flex justify-center items-center" role="status" aria-label="Loading">
+        <LoadingSpinner />
       </div>
     )
   }

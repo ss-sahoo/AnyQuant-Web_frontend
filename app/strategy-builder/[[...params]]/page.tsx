@@ -8,6 +8,7 @@ import { StrategyBuilder } from "@/components/strategy-builder"
 import { ComponentsSidebar } from "@/components/components-sidebar"
 import AuthGuard from "@/hooks/useAuthGuard"
 import { fetchStatementDetail } from "@/app/AllApiCalls"
+import { LoadingOverlay } from "@/components/ui/loading-spinner"
 
 export default function StrategyBuilderPage() {
   const params = useParams()
@@ -26,8 +27,10 @@ export default function StrategyBuilderPage() {
   const [instrument, setInstrument] = useState("")
   const [sidebarWidth, setSidebarWidth] = useState(300)
   const [isResizing, setIsResizing] = useState(false)
+  const [isOpeningStrategy, setIsOpeningStrategy] = useState(false)
 
   const fetchStrategyData = async (id: string) => {
+    setIsOpeningStrategy(true)
     try {
 
       const data = await fetchStatementDetail(id)
@@ -37,6 +40,8 @@ export default function StrategyBuilderPage() {
       setError("Failed to load strategy")
 
       console.error("Error fetching strategy:", err)
+    } finally {
+      setIsOpeningStrategy(false)
     }
   }
 
@@ -154,6 +159,7 @@ export default function StrategyBuilderPage() {
 
   return (
     <AuthGuard>
+      {isOpeningStrategy && <LoadingOverlay message="Opening strategy..." />}
       <div className="flex min-h-screen bg-[#000000] text-white">
         <Sidebar currentPage="home" />
         <MobileSidebar currentPage="home" />

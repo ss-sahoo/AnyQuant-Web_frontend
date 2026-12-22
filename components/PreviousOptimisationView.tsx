@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getStrategyOptimizationResults } from '../app/AllApiCalls';
 import { OptimizationErrorDisplay } from './optimization-error-display';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 interface PreviousOptimisationViewProps {
   optimisationResults?: any[]; // Each item is the full API result.result object
@@ -48,7 +49,9 @@ export const PreviousOptimisationView: React.FC<PreviousOptimisationViewProps> =
             <button onClick={onClose} className="text-gray-400 hover:text-white text-xl">&times;</button>
           </div>
           {loading ? (
-            <div className="text-center text-gray-400">Loading...</div>
+            <div className="flex justify-center py-8" role="status" aria-label="Loading">
+              <LoadingSpinner />
+            </div>
           ) : (
             <table className="min-w-full text-xs">
               <thead>
