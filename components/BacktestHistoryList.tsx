@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { X, Plus, Minus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getStrategyBacktestResults, deleteBacktestResult } from '../app/AllApiCalls'
 import { DraggableModal } from './modals/draggable-modal'
+import { LoadingOverlay } from '@/components/ui/loading-spinner'
 
 interface BacktestResult {
   id: number
@@ -31,7 +32,7 @@ interface BacktestHistoryListProps {
    */
   isCustomStrategy?: boolean
   onClose?: () => void
-  onSelect?: (id: string) => void
+  onSelect?: (id: string) => void | Promise<void>
   isInline?: boolean
 }
 
@@ -45,6 +46,7 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [page, setPage] = useState(1)
+  const [isOpening, setIsOpening] = useState(false)
   const PAGE_SIZE = 10
 
   useEffect(() => {
@@ -81,6 +83,20 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
       console.error('Error loading backtest results:', err)
     } finally {
       setLoading(false)
+    }
+  }
+
+  // A result can take seconds to fetch; without a spinner "View" looks frozen.
+  const openResult = async (id: number) => {
+    if (!onSelect) {
+      router.push(`/backtest-results?id=${id}`)
+      return
+    }
+    setIsOpening(true)
+    try {
+      await onSelect(id.toString())
+    } finally {
+      setIsOpening(false)
     }
   }
 
@@ -170,7 +186,7 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
                   <tr
                     key={result.id}
                     className="bg-[#080A10] text-[#85e1fe] cursor-pointer hover:bg-[#121420] border-t border-gray-900 transition-all font-medium"
-                    onClick={() => onSelect ? onSelect(result.id.toString()) : router.push(`/backtest-results?id=${result.id}`)}
+                    onClick={() => openResult(result.id)}
                   >
                     <td className="px-4 py-3 font-semibold text-white whitespace-nowrap">
                       {formatDate(result.backtest_date)}
@@ -196,7 +212,7 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
                       <button
                         onClick={(e) => {
                           e.stopPropagation()
-                          onSelect ? onSelect(result.id.toString()) : router.push(`/backtest-results?id=${result.id}`)
+                          openResult(result.id)
                         }}
                         className="text-[#85e1fe] hover:text-[#fff] font-black uppercase text-[9px] tracking-widest"
                       >
@@ -274,6 +290,7 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
 
   const dialogs = (
     <>
+      {isOpening && <LoadingOverlay message="Loading results..." />}
       {pendingDeleteId != null && (
         <DraggableModal
           onClose={() => !isDeleting && setPendingDeleteId(null)}

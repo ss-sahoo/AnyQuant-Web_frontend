@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { getUserProfile } from "@/app/AllApiCalls"
 import { resolveBackendUrl } from "@/lib/api-base"
 import { usePlatformSettings } from "@/lib/platform-settings"
+import { LoadingOverlay } from "@/components/ui/loading-spinner"
 
 interface MobileSidebarProps {
   currentPage?: string
@@ -15,6 +16,7 @@ interface MobileSidebarProps {
 
 export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const router = useRouter()
   const [userData, setUserData] = useState({
     name: "",
@@ -43,6 +45,8 @@ export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
   }, [])
 
   const handleLogout = () => {
+    // Stays up until the next page replaces this one, which unmounts it.
+    setIsSigningOut(true)
     localStorage.removeItem("auth_token")
     localStorage.removeItem("user_id")
     router.push("/")
@@ -51,6 +55,7 @@ export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
 
   return (
     <>
+      {isSigningOut && <LoadingOverlay message="Signing out..." />}
       {/* Mobile menu button */}
       <button
         onClick={() => setIsOpen(!isOpen)}

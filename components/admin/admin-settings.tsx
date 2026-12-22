@@ -78,8 +78,10 @@ function parseNumber(entry: SettingEntry, field: string, raw: string, nullable: 
   const n = Number(text)
   if (!Number.isFinite(n)) return { value: null, error: `${field} must be a number` }
   if (entry.type === "int" && !Number.isInteger(n)) return { value: null, error: `${field} must be a whole number` }
-  if (entry.bounds && (n < entry.bounds[0] || n > entry.bounds[1])) {
-    return { value: null, error: `${field} must be between ${entry.bounds[0]} and ${entry.bounds[1]}` }
+  if (entry.bounds) {
+    const [low, high] = entry.bounds
+    if (high == null && n < low) return { value: null, error: `${field} must be at least ${low}` }
+    if (high != null && (n < low || n > high)) return { value: null, error: `${field} must be between ${low} and ${high}` }
   }
   return { value: n }
 }
@@ -495,7 +497,7 @@ function NumberInput({ entry, label, value, placeholder, onChange }: {
         inputMode={entry.type === "int" ? "numeric" : "decimal"}
         step={entry.type === "int" ? "1" : "any"}
         min={entry.bounds?.[0]}
-        max={entry.bounds?.[1]}
+        max={entry.bounds?.[1] ?? undefined}
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}

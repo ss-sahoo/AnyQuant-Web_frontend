@@ -8,6 +8,7 @@ import {
   getStrategyWalkForwardOptimizationResults,
 } from '../app/AllApiCalls';
 import { formatOptimizationNumber, formatOptimizationValue } from '@/lib/optimization-formatting';
+import { LoadingOverlay } from '@/components/ui/loading-spinner';
 
 interface OptimisationHistoryListProps {
   strategyId: string;
@@ -16,18 +17,18 @@ interface OptimisationHistoryListProps {
    * so the backend needs telling, or it lists a same-id no-code strategy's runs.
    */
   isCustomStrategy?: boolean;
-  onSelect: (id: string | number) => void;
+  onSelect: (id: string | number) => void | Promise<void>;
   /**
    * A finished regular run that ran on a droplet: its results live on the
    * optimisation job, not on an OptimizationResult. When absent the list opens
    * the job's own results page.
    */
-  onSelectCloudRun?: (jobId: string | number) => void;
+  onSelectCloudRun?: (jobId: string | number) => void | Promise<void>;
   /**
    * A finished walk-forward run, local or cloud (`throughDroplet`: the two are
    * numbered independently). When absent the list opens /walk-forward-results.
    */
-  onSelectWalkForward?: (id: string | number, throughDroplet: boolean) => void;
+  onSelectWalkForward?: (id: string | number, throughDroplet: boolean) => void | Promise<void>;
   onClose?: () => void;
   isInline?: boolean;
   /**
@@ -92,6 +93,7 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
   // Bumped while a cloud run is unfinished, so its row turns "completed" here
   // without a reload: nothing in this browser is following that run.
   const [cloudPollTick, setCloudPollTick] = useState(0);
+  const [isOpening, setIsOpening] = useState(false);
 
   useEffect(() => {
     if (!expanded) setPage(1);
@@ -171,7 +173,17 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
     };
   }, [strategyId, isCustomStrategy, refreshToken, cloudPollTick]);
 
-  const handleItemClick = (row: HistoryRow) => {
+  // A result can take seconds to fetch; without a spinner "View" looks frozen.
+  const showWhileOpening = async (open: () => void | Promise<void>) => {
+    setIsOpening(true);
+    try {
+      await open();
+    } finally {
+      setIsOpening(false);
+    }
+  };
+
+  const handleItemClick = async (row: HistoryRow) => {
     // A run still in progress has no result to open. Send the user to where
     // the live progress is instead of a results page that would be empty.
     if (RUNNING_STATUSES.includes((row.status || '').toLowerCase())) {
@@ -191,7 +203,7 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
     }
     if (row.kind === 'walk_forward') {
       if (onSelectWalkForward) {
-        onSelectWalkForward(row.id, row.throughDroplet);
+        await showWhileOpening(() => onSelectWalkForward(row.id, row.throughDroplet));
         if (onClose) onClose();
         return;
       }
@@ -202,14 +214,14 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
     }
     if (row.throughDroplet) {
       if (onSelectCloudRun) {
-        onSelectCloudRun(row.id);
+        await showWhileOpening(() => onSelectCloudRun(row.id));
       } else {
         router.push(`/optimization-results?job_id=${row.id}&type=droplet`);
       }
       if (onClose) onClose();
       return;
     }
-    onSelect(row.id);
+    await showWhileOpening(() => onSelect(row.id));
   };
 
   const formatDate = (value: string | null) => {
@@ -418,11 +430,14 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
     </div>
   );
 
-  if (isInline) return content;
+  const openingOverlay = isOpening && <LoadingOverlay message="Loading results..." />;
+
+  if (isInline) return <>{content}{openingOverlay}</>;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
       {content}
+      {openingOverlay}
     </div>
   );
 };

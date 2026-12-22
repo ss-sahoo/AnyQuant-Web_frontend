@@ -8,6 +8,7 @@ import { useState, useEffect } from "react"
 import { getUserProfile } from "@/app/AllApiCalls"
 import { resolveBackendUrl } from "@/lib/api-base"
 import { usePlatformSettings } from "@/lib/platform-settings"
+import { LoadingOverlay } from "@/components/ui/loading-spinner"
 
 interface SidebarProps {
   currentPage?: string
@@ -16,6 +17,7 @@ interface SidebarProps {
 export function Sidebar({ currentPage = "home" }: SidebarProps) {
   const router = useRouter()
   const [showProfileTooltip, setShowProfileTooltip] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const [userData, setUserData] = useState({
     name: "",
     email: "",
@@ -43,6 +45,8 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
   }, [])
 
   const handleLogout = () => {
+    // Stays up until the next page replaces this one, which unmounts it.
+    setIsSigningOut(true)
     localStorage.removeItem("auth_token")
     localStorage.removeItem("user_id")
     router.push("/")
@@ -187,6 +191,7 @@ export function Sidebar({ currentPage = "home" }: SidebarProps) {
         <LogOut className="w-6 h-6 mb-1" />
         <span>Logout</span>
       </button>
+      {isSigningOut && <LoadingOverlay message="Signing out..." />}
     </aside>
   )
 }

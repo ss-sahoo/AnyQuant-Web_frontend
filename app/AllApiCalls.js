@@ -2810,6 +2810,8 @@ const adminError = async (response, fallback) => {
   const body = await response.json().catch(() => ({}))
   const error = new Error(body?.error || body?.detail || fallback)
   error.status = response.status
+  // A 400 from a form route also lists each bad field: { field: [message] }.
+  if (body?.errors) error.errors = body.errors
   return error
 }
 
@@ -2838,6 +2840,32 @@ export const updateAdminPlatformSettings = async (changes) => {
     body: JSON.stringify({ settings: changes }),
   })
   if (!response.ok) throw await adminError(response, "Failed to save admin settings")
+  return response.json()
+}
+
+/**
+ * POST /api/admin/users/: create an account; resolves to it (no password).
+ * A 400 creates nothing; the thrown error carries `errors` ({ field: [message] }).
+ */
+export const createAdminUser = async (body) => {
+  const response = await Fetch("/api/admin/users/", {
+    method: "POST",
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw await adminError(response, "Failed to create account")
+  return response.json()
+}
+
+/**
+ * PATCH /api/admin/users/<id>/ with the changed fields (for now only `is_active`).
+ * Resolves to the account in POST's shape; a 400 carries `errors` like POST.
+ */
+export const updateAdminUser = async (userId, changes) => {
+  const response = await Fetch(`/api/admin/users/${encodeURIComponent(userId)}/`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  })
+  if (!response.ok) throw await adminError(response, "Failed to update account")
   return response.json()
 }
 

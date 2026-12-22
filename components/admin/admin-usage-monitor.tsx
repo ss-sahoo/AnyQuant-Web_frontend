@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react"
-import { listAdminRuns, listAdminUsageUsers } from "@/app/AllApiCalls"
+import { listAdminRuns, listAdminUsageUsers, updateAdminUser } from "@/app/AllApiCalls"
 import { usePlatformSettings, type ValueSetting } from "@/lib/platform-settings"
 import { USAGE_KINDS, type UsageEvent, type UsageRunsPage, type UsageUserRow, type UsageUsersPage } from "@/lib/admin-usage"
 import { cn } from "@/lib/utils"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { AdminCreateUser } from "./admin-create-user"
 import {
   AdminCard,
   ErrorPanel,
@@ -100,6 +102,12 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
   const [data, setData] = useState<UsageUsersPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [creatingUser, setCreatingUser] = useState(false)
+  const [updatingUserId, setUpdatingUserId] = useState<number | null>(null)
+  const [updateError, setUpdateError] = useState<string | null>(null)
+  // The backend refuses self-deactivation too; hiding the button saves the round trip.
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
+  useEffect(() => setCurrentUserId(Number(localStorage.getItem("user_id")) || null), [])
 
   useEffect(() => setPage(1), [debounced, ordering])
 
@@ -113,6 +121,26 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
   }, [debounced, ordering, page])
 
   useEffect(load, [load])
+
+  const setActive = async (u: UsageUserRow, isActive: boolean) => {
+    const name = u.username || u.email || `User ${u.id}`
+    if (
+      !isActive &&
+      !window.confirm(`Deactivate ${name}? They cannot log in and are signed out on their next request. Running jobs keep running.`)
+    ) {
+      return
+    }
+    setUpdatingUserId(u.id)
+    setUpdateError(null)
+    try {
+      await updateAdminUser(u.id, { is_active: isActive })
+      load()
+    } catch (e: any) {
+      setUpdateError(e?.message === "Not Found" ? "The admin user update API is not available on this backend yet." : e?.message || "Failed to update account")
+    } finally {
+      setUpdatingUserId(null)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -130,6 +158,12 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
               ["username", "Username A–Z"],
             ]}
           />
+          <button
+            onClick={() => setCreatingUser(true)}
+            className="bg-[#6BCAE2] hover:bg-[#5AB9D1] text-black rounded-full px-4 py-2 text-sm"
+          >
+            Create account
+          </button>
         </div>
       </div>
 
@@ -139,6 +173,22 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
         </p>
       )}
       {error && <ErrorPanel message={error} onRetry={load} />}
+      {updateError && <ErrorPanel message={updateError} />}
+
+      <Dialog open={creatingUser} onOpenChange={setCreatingUser}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-w-2xl max-h-[90vh] overflow-y-auto border-0 bg-transparent p-0 shadow-none text-gray-400"
+        >
+          <DialogTitle className="sr-only">Create account</DialogTitle>
+          <AdminCreateUser
+            onCreated={() => {
+              setCreatingUser(false)
+              load()
+            }}
+          />
+        </DialogContent>
+      </Dialog>
 
       <AdminCard className="p-0 overflow-hidden">
         <div className={cn("overflow-x-auto transition-opacity", loading && "opacity-60")}>
@@ -185,10 +235,22 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
                     {jobsCap && <span className="text-gray-500"> / {String(jobsCap.value)}</span>}
                   </td>
                   <td className="px-3 py-3 text-gray-300 whitespace-nowrap">{formatDate(u.last_activity)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => onShowRuns(u)} className="text-[#6BCAE2] hover:text-[#5AB9D1] text-xs whitespace-nowrap">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button onClick={() => onShowRuns(u)} className="text-[#6BCAE2] hover:text-[#5AB9D1] text-xs">
                       View runs →
                     </button>
+                    {u.id !== currentUserId && (
+                      <button
+                        onClick={() => setActive(u, !u.is_active)}
+                        disabled={updatingUserId === u.id}
+                        className={cn(
+                          "ml-4 text-xs disabled:opacity-40",
+                          u.is_active ? "text-red-400 hover:text-red-300" : "text-green-400 hover:text-green-300",
+                        )}
+                      >
+                        {updatingUserId === u.id ? "Saving…" : u.is_active ? "Deactivate" : "Activate"}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

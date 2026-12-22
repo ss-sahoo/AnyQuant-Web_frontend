@@ -8,6 +8,7 @@ import { GoogleIcon } from "@/components/auth/google-icon"
 import { AppleIcon } from "@/components/auth/apple-icon"
 import { createAccount, sendOtpEmail, loginUser, getPlatformSettings } from "@/app/AllApiCalls"
 import { invalidatePlatformSettings } from "@/lib/platform-settings"
+import { LoadingOverlay } from "@/components/ui/loading-spinner"
 
 interface AuthFormProps {
   activeTab: "login" | "signup"
@@ -93,6 +94,7 @@ export function AuthForm({ activeTab, setActiveTab }: AuthFormProps) {
 
   return (
     <div className="w-full max-w-md bg-white rounded-xl shadow-md overflow-hidden">
+      {loading && activeTab === "login" && <LoadingOverlay message="Signing in..." />}
       <div className="flex">
         <button
           className={`flex-1 py-4 text-center font-medium ${

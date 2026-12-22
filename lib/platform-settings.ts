@@ -34,8 +34,8 @@ export interface SettingEntry {
   kind: SettingKind
   type: "int" | "float" | "str" | "bool"
   options: (string | boolean)[] | null
-  /** Hard limits for any number the admin types. */
-  bounds: [number, number] | null
+  /** Hard limits for any number the admin types; a null upper limit means none. */
+  bounds: [number, number | null] | null
   lockable: boolean
   help: string
   code_default: SettingValue
