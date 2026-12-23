@@ -447,6 +447,11 @@ export default function StrategyTestingPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [isLoading2, setIsLoading2] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [backtestQueueInfo, setBacktestQueueInfo] = useState<{
+    status: string
+    queuePosition?: number | null
+    queueLength?: number | null
+  } | null>(null)
 
   // Abort controllers for cancellation
   const backtestAbortRef = useRef<AbortController | null>(null)
@@ -2095,7 +2100,25 @@ export default function StrategyTestingPage() {
       }
 
       backtestRunIdRef.current = startData.run_id
-      const { promise, stop } = (pollJobStatus as any)(startData.run_id, { intervalMs: 3000 })
+      if (startData.status === 'queued' || startData.status === 'running') {
+        setBacktestQueueInfo({
+          status: startData.status,
+          queuePosition: startData.queue_position ?? null,
+          queueLength: startData.queue_length ?? null,
+        })
+      }
+      const { promise, stop } = (pollJobStatus as any)(startData.run_id, {
+        intervalMs: 3000,
+        onStatus: (data: any) => {
+          if (data?.status === 'queued' || data?.status === 'running') {
+            setBacktestQueueInfo({
+              status: data.status,
+              queuePosition: data.queue_position ?? null,
+              queueLength: data.queue_length ?? null,
+            })
+          }
+        },
+      })
       backtestPollerRef.current = stop
       let job: any
       try {
@@ -2216,6 +2239,7 @@ export default function StrategyTestingPage() {
       }
     } finally {
       setIsLoading(false)
+      setBacktestQueueInfo(null)
       backtestRunIdRef.current = null
     }
   }
@@ -2231,6 +2255,7 @@ export default function StrategyTestingPage() {
         .catch((e) => console.error("❌ cancel-backtest failed:", e))
     }
     setIsLoading(false)
+    setBacktestQueueInfo(null)
     showToast("Backtest cancelled", 'warning')
   }
 
@@ -7098,7 +7123,14 @@ export default function StrategyTestingPage() {
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
-                <LoadingSpinner size={16} /> Cancel Backtest
+                <LoadingSpinner size={16} />{" "}
+                {backtestQueueInfo?.status === 'queued'
+                  ? backtestQueueInfo.queuePosition
+                    ? backtestQueueInfo.queueLength
+                      ? `Cancel Backtest (Queued #${backtestQueueInfo.queuePosition} of ${backtestQueueInfo.queueLength})`
+                      : `Cancel Backtest (Queued #${backtestQueueInfo.queuePosition})`
+                    : "Cancel Backtest (Queued)"
+                  : "Cancel Backtest"}
               </span>
             ) : "Run Backtest"}
           </button>
