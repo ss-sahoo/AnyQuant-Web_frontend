@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "@/components/auth/logo"
 import { resetPassword } from "@/app/AllApiCalls"
+import { PASSWORD_RESET_TOKEN_KEY } from "@/lib/password-reset"
 
 export default function NewPasswordPage() {
   const router = useRouter()
@@ -20,11 +21,11 @@ export default function NewPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [email, setEmail] = useState("")
 
-  // Get stored email from localStorage
+  // Only reachable after the emailed code was accepted
   useEffect(() => {
     const savedEmail = localStorage.getItem("signup_email")
-    if (savedEmail) setEmail(savedEmail)
-    else router.push("/auth/login") // redirect if no email found
+    if (savedEmail && sessionStorage.getItem(PASSWORD_RESET_TOKEN_KEY)) setEmail(savedEmail)
+    else router.replace("/auth/forgot-password")
   }, [router])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,7 +48,9 @@ export default function NewPasswordPage() {
       await resetPassword({
         login_identifier: email,
         new_password: newPassword,
+        reset_token: sessionStorage.getItem(PASSWORD_RESET_TOKEN_KEY),
       })
+      sessionStorage.removeItem(PASSWORD_RESET_TOKEN_KEY)
 
       router.push("/auth/success")
     } catch (err: any) {

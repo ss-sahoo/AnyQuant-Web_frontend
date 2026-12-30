@@ -8,6 +8,7 @@ import { useState, useRef, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { Logo } from "@/components/auth/logo" // Fixed import to use named export
+import { PASSWORD_RESET_TOKEN_KEY } from "@/lib/password-reset"
 
 export default function VerifyPage() {
   const router = useRouter()
@@ -41,7 +42,8 @@ export default function VerifyPage() {
       setVerifying(true)
       const data = await verifyOtp({ login_identifier: email, password: otp })
 
-      localStorage.setItem("auth_token", data.token)
+      if (!data.access) throw new Error("No reset token in the response")
+      sessionStorage.setItem(PASSWORD_RESET_TOKEN_KEY, data.access)
       router.push("/auth/new-password")
     } catch (err) {
       alert("Invalid OTP")

@@ -127,12 +127,16 @@ export const loginUser = async ({ email, password }) => {
   }
 }
 
-// AllApiCalls.js
-export const resetPassword = async ({ login_identifier, new_password }) => {
+/**
+ * Set a new password. `reset_token` is the `access` token `verifyOtp` returned: it proves
+ * the caller owns the mailbox. It is passed here, not stored as the login token.
+ */
+export const resetPassword = async ({ login_identifier, new_password, reset_token }) => {
   const response = await Fetch("/api/resetpassword/", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      Authorization: `Bearer ${reset_token}`,
     },
     body: JSON.stringify({ login_identifier, new_password }),
   })
