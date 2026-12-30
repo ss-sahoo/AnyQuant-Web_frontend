@@ -462,6 +462,7 @@ export default function StrategyTestingPage() {
   // came back can tell that it is no longer the one on screen.
   const backtestAttemptRef = useRef(0)
   const optimisationRunIdRef = useRef<string | null>(null)
+  const optimisationJobAttemptRef = useRef(0)
   const walkForwardRunIdRef = useRef<string | null>(null)
 
   // poller stop refs
@@ -2824,6 +2825,7 @@ export default function StrategyTestingPage() {
   }
 
   const cancelOptimisation = () => {
+    optimisationJobAttemptRef.current++
     optimisationPollerRef.current?.()
     optimisationPollerRef.current = null
     const runId = optimisationRunIdRef.current
@@ -2835,6 +2837,7 @@ export default function StrategyTestingPage() {
         .catch((e) => console.error("❌ cancel-optimisation failed:", e))
     }
     setIsLoading2(false)
+    setIsCreatingOptimizationJob(false)
     showToast("Optimisation cancelled", 'warning')
   }
 
@@ -4626,7 +4629,19 @@ export default function StrategyTestingPage() {
     }
   }
 
+  // Cancel came before the reply gave the job's id. The job runs on a paid droplet,
+  // so say so when it could not be stopped.
+  const cancelLateOptimizationJob = async (runId?: string) => {
+    if (!runId) return
+    const result = await cancelOptimisationRun(runId).catch(() => null)
+    if (result?.status !== 'cancelled') {
+      showToast("The optimisation could not be cancelled and may still be running", 'error')
+    }
+  }
+
   const submitOptimizationJob = async (apiParams: any) => {
+    const attempt = ++optimisationJobAttemptRef.current
+    const isCurrent = () => optimisationJobAttemptRef.current === attempt
     try {
       setIsCreatingOptimizationJob(true)
 
@@ -4642,6 +4657,10 @@ export default function StrategyTestingPage() {
       // Backend returns { status: 'creating', run_id: 'droplet_272_xxx' }
       // The run_id is the job identifier
       const runId = jobResult.run_id
+      if (!isCurrent()) {
+        await cancelLateOptimizationJob(runId)
+        return
+      }
       const jobId = jobResult.job_id || jobResult.id // Try multiple fields
 
       if (!runId) {
@@ -4665,6 +4684,7 @@ export default function StrategyTestingPage() {
         router.push(`/optimization-results?job_id=${jobIdentifier}&type=droplet`)
       }, 500)
     } catch (error: any) {
+      if (!isCurrent()) return // its user had already cancelled it
       if (error?.status === 409 && error?.requires_confirmation) {
         setLongRunConfirm({
           message: error.message,
@@ -4751,9 +4771,11 @@ export default function StrategyTestingPage() {
         }
       }
     } finally {
-      setIsCreatingOptimizationJob(false)
-      setIsLoading2(false)
-      optimisationRunIdRef.current = null
+      if (isCurrent()) {
+        setIsCreatingOptimizationJob(false)
+        setIsLoading2(false)
+        optimisationRunIdRef.current = null
+      }
     }
   }
 
