@@ -443,7 +443,7 @@ export function ComponentsSidebar({ onComponentSelect, onEditCustomComponent, wi
           ) : customError ? (
             <p className="text-sm text-red-400">{customError}</p>
           ) : customIndicators.length === 0 ? (
-            <p className="text-sm text-gray-500">No custom indicators yet. Create one in Developer Mode.</p>
+            <p className="text-sm text-gray-400">No custom indicators yet. Create one in Developer Mode.</p>
           ) : (
             <>
               {customIndicators.length > 3 && (
@@ -557,7 +557,7 @@ export function ComponentsSidebar({ onComponentSelect, onEditCustomComponent, wi
               <LoadingSpinner size={20} />
             </div>
           ) : customBehaviors.length === 0 ? (
-            <p className="text-sm text-gray-500">No custom behaviors yet. Create one in Developer Mode.</p>
+            <p className="text-sm text-gray-400">No custom behaviors yet. Create one in Developer Mode.</p>
           ) : (
             <>
               {customBehaviors.length > 3 && (
@@ -669,7 +669,7 @@ export function ComponentsSidebar({ onComponentSelect, onEditCustomComponent, wi
               <LoadingSpinner size={20} />
             </div>
           ) : customTradeManagement.length === 0 ? (
-            <p className="text-sm text-gray-500">No custom trade management yet. Create one in Developer Mode.</p>
+            <p className="text-sm text-gray-400">No custom trade management yet. Create one in Developer Mode.</p>
           ) : (
             <>
               {customTradeManagement.length > 3 && (

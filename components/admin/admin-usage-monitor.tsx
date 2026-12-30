@@ -168,7 +168,7 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
       </div>
 
       {data && (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           Run counts and spend from {data.quota_period.start.slice(0, 10)} to {data.quota_period.end.slice(0, 10)} (UTC).
         </p>
       )}
@@ -214,7 +214,7 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
                 <tr key={u.id} className="border-b border-gray-800/60 last:border-0 hover:bg-white/[0.02]">
                   <td className="px-4 py-3">
                     <span className="block truncate max-w-[200px]">{u.username || `User ${u.id}`}</span>
-                    <span className="block text-xs text-gray-500 truncate max-w-[200px]">{u.email}</span>
+                    <span className="block text-xs text-gray-400 truncate max-w-[200px]">{u.email}</span>
                     <span className="flex gap-1 mt-1">
                       {u.is_staff && <Tag tone="sky">staff</Tag>}
                       {!u.is_active && <Tag tone="gray">inactive</Tag>}
@@ -232,7 +232,7 @@ function UsersUsageTable({ onShowRuns }: { onShowRuns: (u: UsageUserRow) => void
                     <span className={cn(jobsCap && u.running_cloud_jobs >= Number(jobsCap.value) && "text-amber-300")}>
                       {u.running_cloud_jobs}
                     </span>
-                    {jobsCap && <span className="text-gray-500"> / {String(jobsCap.value)}</span>}
+                    {jobsCap && <span className="text-gray-400"> / {String(jobsCap.value)}</span>}
                   </td>
                   <td className="px-3 py-3 text-gray-300 whitespace-nowrap">{formatDate(u.last_activity)}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -362,7 +362,7 @@ function RunsTable({ userFilter, onClearUser }: { userFilter: UserFilter; onClea
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           {data ? `${formatNumber(data.count)} runs` : "Runs"} · newest first · date filters are UTC days
         </p>
         {userFilter && (
@@ -437,7 +437,7 @@ function RunRow({ run, open, onToggle }: { run: UsageEvent; open: boolean; onTog
         <td className="px-4 py-3 text-gray-300 whitespace-nowrap">{formatDateTime(run.created_at)}</td>
         <td className="px-3 py-3">
           <span className="block truncate max-w-[180px]">{run.username || `User ${run.user_id}`}</span>
-          <span className="block text-xs text-gray-500 truncate max-w-[180px]">{run.email}</span>
+          <span className="block text-xs text-gray-400 truncate max-w-[180px]">{run.email}</span>
         </td>
         <td className="px-3 py-3 whitespace-nowrap">
           <span className="flex items-center gap-2">
@@ -447,7 +447,7 @@ function RunRow({ run, open, onToggle }: { run: UsageEvent; open: boolean; onTog
         <td className="px-3 py-3">
           <span className="block truncate max-w-[200px]">{run.strategy_name || "—"}</span>
           {run.strategy_type && (
-            <span className="block text-xs text-gray-500">{run.strategy_type === "dev_mode" ? "Developer Mode" : "No-code"}</span>
+            <span className="block text-xs text-gray-400">{run.strategy_type === "dev_mode" ? "Developer Mode" : "No-code"}</span>
           )}
         </td>
         <td className="px-3 py-3 text-gray-300">{run.execution}</td>
@@ -482,7 +482,7 @@ function RunRow({ run, open, onToggle }: { run: UsageEvent; open: boolean; onTog
 function Detail({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <dt className="text-gray-500">{label}</dt>
+      <dt className="text-gray-400">{label}</dt>
       <dd className={cn("text-gray-200 break-all", mono && "font-mono")}>{value}</dd>
     </div>
   )
@@ -505,7 +505,7 @@ function SearchBox({ value, onChange, placeholder }: { value: string; onChange: 
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full bg-[#1a1d2e] border border-gray-800 focus:border-[#6BCAE2] rounded-full pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none"
+        className="w-full bg-[#1a1d2e] border border-gray-800 focus:border-[#6BCAE2] rounded-full pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-400 focus:outline-none"
       />
     </div>
   )

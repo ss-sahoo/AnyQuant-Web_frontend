@@ -103,7 +103,7 @@ export function MetaAPIConfig({ onConfigChange, initialConfig }: MetaAPIConfigPr
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           {initialConfig?.symbol ? 
             `Symbol extracted from strategy: ${initialConfig.symbol}` : 
             'Select the financial instrument for backtesting'

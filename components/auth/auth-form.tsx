@@ -98,7 +98,7 @@ export function AuthForm({ activeTab, setActiveTab }: AuthFormProps) {
       <div className="flex">
         <button
           className={`flex-1 py-4 text-center font-medium ${
-            activeTab === "login" ? "bg-white text-black" : "bg-[#9d9d9d] text-white"
+            activeTab === "login" ? "bg-white text-black" : "bg-[#9d9d9d] text-black"
           }`}
           onClick={() => setActiveTab("login")}
         >
@@ -106,7 +106,7 @@ export function AuthForm({ activeTab, setActiveTab }: AuthFormProps) {
         </button>
         <button
           className={`flex-1 py-4 text-center font-medium ${
-            activeTab === "signup" ? "bg-white text-black" : "bg-[#9d9d9d] text-white"
+            activeTab === "signup" ? "bg-white text-black" : "bg-[#9d9d9d] text-black"
           }`}
           onClick={() => setActiveTab("signup")}
         >

@@ -191,7 +191,7 @@ export function AdminDashboard() {
                         <td className="py-2">
                           <Link href={`/platform-admin/users/?user=${u.user_id}`} className="hover:text-[#6BCAE2]">
                             <span className="block truncate max-w-[220px]">{u.username || `User ${u.user_id}`}</span>
-                            <span className="block text-xs text-gray-500 truncate max-w-[220px]">{u.email}</span>
+                            <span className="block text-xs text-gray-400 truncate max-w-[220px]">{u.email}</span>
                           </Link>
                         </td>
                         <td className="py-2 text-right">{formatNumber(u.runs)}</td>

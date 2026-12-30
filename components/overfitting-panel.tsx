@@ -42,7 +42,7 @@ function Measure({ name, value, target, pass, hint }: {
             ? <Badge label="Pass" style="bg-green-500/10 text-green-400 border-green-500/40" />
             : <Badge label="Fail" style="bg-red-500/10 text-red-400 border-red-500/40" />}
       </div>
-      <p className="text-gray-500 text-[11px] mt-1">Target {target}</p>
+      <p className="text-gray-400 text-[11px] mt-1">Target {target}</p>
     </div>
   )
 }
@@ -59,7 +59,7 @@ export function OverfittingPanel({ overfitting }: { overfitting: any }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em]">Overfitting</h3>
+        <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.4em]">Overfitting</h3>
         <Badge {...verdict} />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -83,7 +83,7 @@ export function OverfittingPanel({ overfitting }: { overfitting: any }) {
             {isNumber(overfitting.n_trials) ? overfitting.n_trials.toLocaleString() : "—"}
           </p>
           {isNumber(overfitting.n_periods) && (
-            <p className="text-gray-500 text-[11px] mt-1">{overfitting.n_periods.toLocaleString()} daily returns</p>
+            <p className="text-gray-400 text-[11px] mt-1">{overfitting.n_periods.toLocaleString()} daily returns</p>
           )}
         </div>
       </div>

@@ -300,7 +300,7 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
         <div className="text-center text-red-400 py-8 text-[10px] font-black uppercase tracking-widest">{error}</div>
       ) : allRows.length === 0 ? (
         <div className="text-center py-20 bg-[#141721] rounded-lg">
-          <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.4em]">No previous optimisations</p>
+          <p className="text-gray-400 text-[10px] font-black uppercase tracking-[0.4em]">No previous optimisations</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -360,7 +360,7 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
                   <td className="px-4 py-3 text-right font-mono text-white whitespace-nowrap">
                     {row.finalEquity != null ? `$${formatOptimizationNumber(row.finalEquity, 2)}` : '-'}
                     {row.kind === 'walk_forward' && row.pValue != null && (
-                      <span className="ml-2 text-gray-500">p={formatOptimizationValue(row.pValue, 'p_value')}</span>
+                      <span className="ml-2 text-gray-400">p={formatOptimizationValue(row.pValue, 'p_value')}</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -398,7 +398,7 @@ export const OptimisationHistoryList: React.FC<OptimisationHistoryListProps> = (
                 const end = Math.min(start + PAGE_SIZE, allRows.length);
                 return (
                   <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest">
-                    <span className="text-gray-500">{start + 1}–{end} of {allRows.length}</span>
+                    <span className="text-gray-400">{start + 1}–{end} of {allRows.length}</span>
                     <button
                       type="button"
                       onClick={() => setPage((p) => Math.max(1, p - 1))}

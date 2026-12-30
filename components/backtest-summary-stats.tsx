@@ -379,7 +379,7 @@ function InfoTip({ text }: { text: string }) {
         <button
           type="button"
           aria-label="Metric explanation"
-          className="inline-flex items-center text-gray-600 hover:text-[#85e1fe] focus:outline-none focus-visible:text-[#85e1fe]"
+          className="inline-flex items-center text-gray-400 hover:text-[#85e1fe] focus:outline-none focus-visible:text-[#85e1fe]"
         >
           <Info className="h-3 w-3" />
         </button>
@@ -421,7 +421,7 @@ export function BacktestSummaryStats({ stats }: { stats: StatsMap }) {
   return (
     <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <div className="mt-10 border-t border-gray-800/60 pt-8">
-        <h3 className="mb-6 text-xs font-black uppercase tracking-widest text-gray-500">
+        <h3 className="mb-6 text-xs font-black uppercase tracking-widest text-gray-400">
           Extended Statistics
         </h3>
         <div className="grid grid-cols-1 items-start gap-x-8 gap-y-8 md:grid-cols-2 xl:grid-cols-3">

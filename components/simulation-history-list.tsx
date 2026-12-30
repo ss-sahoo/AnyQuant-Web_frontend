@@ -98,7 +98,7 @@ export function SimulationHistoryList({
 
   return (
     <div>
-      <h3 className="text-xs font-black text-gray-500 mb-6 uppercase tracking-[0.4em]">Market Simulation History</h3>
+      <h3 className="text-xs font-black text-gray-400 mb-6 uppercase tracking-[0.4em]">Market Simulation History</h3>
       {loading && rows.length === 0 ? (
         <div className="flex justify-center py-8">
           <div className="w-8 h-8 border-2 border-[#85e1fe] border-t-transparent rounded-full animate-spin"></div>
@@ -107,7 +107,7 @@ export function SimulationHistoryList({
         <div className="text-center text-red-400 py-8 text-[10px] font-black uppercase tracking-widest">{error}</div>
       ) : rows.length === 0 ? (
         <div className="text-center py-10 bg-[#141721] rounded-lg">
-          <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.4em]">No previous market simulations</p>
+          <p className="text-gray-400 text-[10px] font-black uppercase tracking-[0.4em]">No previous market simulations</p>
         </div>
       ) : (
         <div className="overflow-x-auto">

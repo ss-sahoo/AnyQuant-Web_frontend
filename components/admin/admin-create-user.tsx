@@ -36,7 +36,7 @@ const EMPTY_TEXT = Object.fromEntries(
 ) as Record<TextField, string>
 
 const LABEL_CLASS = "text-xs font-normal text-gray-400"
-const INPUT_CLASS = "bg-[#141721] text-white border-gray-800 placeholder:text-gray-600 focus-visible:ring-[#6BCAE2] focus-visible:ring-offset-0"
+const INPUT_CLASS = "bg-[#141721] text-white border-gray-800 placeholder:text-gray-400 focus-visible:ring-[#6BCAE2] focus-visible:ring-offset-0"
 const CHECKBOX_CLASS = "border-gray-500 data-[state=checked]:bg-[#6BCAE2] data-[state=checked]:border-[#6BCAE2] data-[state=checked]:text-black"
 // globals.css sets --background to a hex, which makes bg-background transparent; give it valid HSL here.
 const TOAST_CLASS = "[--background:231_25%_16%] [--foreground:0_0%_100%] [--border:217_19%_27%]"
@@ -99,7 +99,7 @@ export function AdminCreateUser({ onCreated }: AdminCreateUserProps) {
   return (
     <AdminCard title="Create account">
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-400">
           The user logs in with email, username or phone. No email is sent.
         </p>
         {error && (
@@ -147,7 +147,7 @@ export function AdminCreateUser({ onCreated }: AdminCreateUserProps) {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-400">
               8+ characters, not common, not all digits, not too similar to the email or username.
             </p>
             {errorsFor("password")}

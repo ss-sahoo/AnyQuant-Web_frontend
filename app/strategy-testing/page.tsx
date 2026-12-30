@@ -221,7 +221,7 @@ function ComingSoonPanel({ title, subtitle }: { title: string; subtitle?: string
       </div>
       <div className="mt-6 text-gray-300 text-sm font-black uppercase tracking-[0.4em]">{title}</div>
       {subtitle && (
-        <div className="mt-3 max-w-md text-center text-gray-600 text-[11px] font-medium tracking-wide">
+        <div className="mt-3 max-w-md text-center text-gray-400 text-[11px] font-medium tracking-wide">
           {subtitle}
         </div>
       )}
@@ -5128,8 +5128,8 @@ export default function StrategyTestingPage() {
     if (!rows || rows.length === 0) {
       return (
         <div className="flex flex-col items-center justify-center min-h-[300px] py-10">
-          <div className="text-gray-600 text-[10px] font-black uppercase tracking-[0.5em]">No optimisation results</div>
-          <div className="text-gray-800 text-[8px] font-bold mt-4 uppercase tracking-[0.3em]">Run an optimisation to populate this table</div>
+          <div className="text-gray-400 text-[10px] font-black uppercase tracking-[0.5em]">No optimisation results</div>
+          <div className="text-gray-400 text-xs font-bold mt-4 uppercase tracking-[0.3em]">Run an optimisation to populate this table</div>
         </div>
       )
     }
@@ -5169,11 +5169,11 @@ export default function StrategyTestingPage() {
           onCopy={() => copyParameterSetToProperties(bestSet, 'the best set of this optimisation', OPTIMISATION_COPY_NOTE)}
           disabledReason={parameterCopyBlocker(bestSet, optimisationResult, copyForm)}
         />
-        <span className="text-[10px] text-gray-500 max-w-3xl">{OPTIMISATION_COPY_NOTE}</span>
+        <span className="text-[10px] text-gray-400 max-w-3xl">{OPTIMISATION_COPY_NOTE}</span>
       </div>
       <table className="min-w-full text-[10px] border-separate border-spacing-y-2">
         <thead>
-          <tr className="bg-[#000] text-gray-500 font-black uppercase tracking-widest">
+          <tr className="bg-[#000] text-gray-400 font-black uppercase tracking-widest">
             <th className="px-4 py-3 text-left">Pass</th>
             <th className="px-4 py-3 text-left">Start</th>
             <th className="px-4 py-3 text-left">End</th>
@@ -5210,7 +5210,12 @@ export default function StrategyTestingPage() {
               className={`bg-[#080A10] text-[#85e1fe] cursor-pointer hover:bg-[#121420] border-l-2 ${selectedOptimisationRow === row ? 'border-[#85e1fe] bg-[#121420]' : 'border-transparent'}`}
               onClick={() => { setSelectedOptimisationRow(row); setOptimisationTab('summary'); }}
             >
-              <td className="px-4 py-3 font-black">{startIdx + idx + 1}</td>
+              <td className="px-4 py-3 font-black">
+                {/* Keyboard way into the row: Enter and Space fire a click, which bubbles to the row's handler. */}
+                <button type="button" aria-label={`Open report for result ${startIdx + idx + 1}`} className="underline underline-offset-4">
+                  {startIdx + idx + 1}
+                </button>
+              </td>
               <td className="px-4 py-3 font-mono text-white whitespace-nowrap">{fmt(row['Start'], '', '', 'Start')}</td>
               <td className="px-4 py-3 font-mono text-white whitespace-nowrap">{fmt(row['End'], '', '', 'End')}</td>
               <td className="px-4 py-3 font-mono text-white whitespace-nowrap">{fmt(row['Duration'], '', '', 'Duration')}</td>
@@ -5259,7 +5264,7 @@ export default function StrategyTestingPage() {
                       />
                     )
                   })()}
-                  <button className="text-gray-500 hover:text-white transition-colors">
+                  <button className="text-gray-400 hover:text-white transition-colors">
                     <Maximize2 className="w-3 h-3" />
                   </button>
                 </div>
@@ -5269,7 +5274,7 @@ export default function StrategyTestingPage() {
         </tbody>
       </table>
       <div className="flex items-center justify-between mt-3 text-[10px] font-black uppercase tracking-widest">
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           Showing {startIdx + 1}–{endIdx} of {totalRows}
         </span>
         <div className="flex items-center gap-2">
@@ -5310,8 +5315,8 @@ export default function StrategyTestingPage() {
     if (!scatterHtml && !convergenceHtml && !heatmapHtml) {
       return (
         <div className="flex flex-col items-center justify-center min-h-[400px] py-10">
-          <div className="text-gray-600 text-[10px] font-black uppercase tracking-[0.5em]">No plots for this run</div>
-          <div className="text-gray-800 text-[8px] font-bold mt-4 uppercase tracking-[0.3em]">
+          <div className="text-gray-400 text-[10px] font-black uppercase tracking-[0.5em]">No plots for this run</div>
+          <div className="text-gray-400 text-xs font-bold mt-4 uppercase tracking-[0.3em]">
             This optimisation produced no plot data
           </div>
         </div>
@@ -5320,7 +5325,7 @@ export default function StrategyTestingPage() {
 
     const frame = (title: string, html: string, height: string) => (
       <div className="space-y-4">
-        <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">{title}</h3>
+        <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.4em]">{title}</h3>
         <div className="w-full bg-[#000] border border-gray-900 rounded-lg overflow-hidden">
           <iframe
             title={title}
@@ -5352,7 +5357,7 @@ export default function StrategyTestingPage() {
 
     return (
       <div className="flex flex-wrap items-center gap-2 pb-6 border-b border-gray-900">
-        <span className="text-[9px] font-black text-gray-500 uppercase tracking-[0.4em] mr-2">Files</span>
+        <span className="text-[9px] font-black text-gray-400 uppercase tracking-[0.4em] mr-2">Files</span>
         {optimisationFiles.map((file: any) => (
           <button
             key={file.path}
@@ -5391,7 +5396,7 @@ export default function StrategyTestingPage() {
   const renderOptimisationHistory = () => (
     <>
     <div>
-      <h3 className="text-xs font-black text-gray-500 mb-6 uppercase tracking-[0.4em]">Optimisation History</h3>
+      <h3 className="text-xs font-black text-gray-400 mb-6 uppercase tracking-[0.4em]">Optimisation History</h3>
       {strategy_id ? (
         <OptimisationHistoryList
           strategyId={strategy_id}
@@ -5456,7 +5461,7 @@ export default function StrategyTestingPage() {
           isInline={true}
         />
       ) : (
-        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest">
+        <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">
           Save the strategy to view its optimisation history.
         </p>
       )}
@@ -5522,7 +5527,7 @@ export default function StrategyTestingPage() {
                         key={tab}
                         className={`py-4 text-center text-[9px] font-black uppercase tracking-[0.2em] transition-all border-b-2 ${active
                           ? 'text-[#85e1fe] bg-[#121420] border-[#85e1fe]'
-                          : 'text-gray-500 hover:text-white hover:bg-[#121420] border-transparent'
+                          : 'text-gray-400 hover:text-white hover:bg-[#121420] border-transparent'
                           }`}
                         onClick={() => {
                           if (activeTab === 'optimisation') {
@@ -5598,13 +5603,13 @@ export default function StrategyTestingPage() {
                           <div className="p-6 bg-[#000] text-white space-y-12">
                             {optimisationTab === 'results' && renderOptimisationHistory()}
                             {section === null ? (
-                              <div className="min-h-[300px] flex items-center justify-center text-gray-500 text-[10px] font-black uppercase tracking-[0.4em] text-center">
+                              <div className="min-h-[300px] flex items-center justify-center text-gray-400 text-[10px] font-black uppercase tracking-[0.4em] text-center">
                                 Market simulation results are in the Results and Graph tabs
                               </div>
                             ) : (
                               <div>
                                 {section === 'results' && (
-                                  <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em] mb-8">
+                                  <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.4em] mb-8">
                                     Current Results: Market Simulation
                                   </h3>
                                 )}
@@ -5629,7 +5634,7 @@ export default function StrategyTestingPage() {
                             )}
                             <div className={section === null ? 'hidden' : ''}>
                               {optimisationTab === 'results' && (
-                                <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em] mb-8">
+                                <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.4em] mb-8">
                                   Current Results: Walk Forward
                                 </h3>
                               )}
@@ -5656,8 +5661,8 @@ export default function StrategyTestingPage() {
                         if (isOptimisationRunActive || isLoading3) return null;
                         return (
                           <div className="flex-1 bg-[#0a0b12] flex flex-col items-center justify-center min-h-[400px]">
-                            <div className="text-gray-600 text-[10px] font-black uppercase tracking-[0.5em]">No optimization data</div>
-                            <div className="text-gray-800 text-[8px] font-bold mt-4 uppercase tracking-[0.3em]">Configure and run optimization below</div>
+                            <div className="text-gray-400 text-[10px] font-black uppercase tracking-[0.5em]">No optimization data</div>
+                            <div className="text-gray-400 text-xs font-bold mt-4 uppercase tracking-[0.3em]">Configure and run optimization below</div>
                           </div>
                         );
                       }
@@ -5702,7 +5707,7 @@ export default function StrategyTestingPage() {
                             <div className="space-y-12">
                               {renderOptimisationHistory()}
                               <div className="space-y-8">
-                                <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em]">
+                                <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.4em]">
                                   Current Results{optimisationResult?.simulation ? ': Robust Optimisation (Market Simulation V2)' : ''}
                                 </h3>
                                 {renderRunCostSummary()}
@@ -5755,7 +5760,7 @@ export default function StrategyTestingPage() {
                                   </div>
                                   <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                                     <div className="space-y-6">
-                                      <h4 className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-gray-900 pb-2">Execution</h4>
+                                      <h4 className="text-[9px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-900 pb-2">Execution</h4>
                                       {[
                                         ['Start', preview['Start']],
                                         ['End', preview['End']],
@@ -5765,13 +5770,13 @@ export default function StrategyTestingPage() {
                                         ['Equity Peak', preview['Equity Peak [$]']],
                                       ].map(([l, v]) => (
                                         <div key={l} className="flex justify-between text-[11px] border-b border-gray-900/50 py-1">
-                                          <span className="text-gray-500 font-medium">{l}</span>
+                                          <span className="text-gray-400 font-medium">{l}</span>
                                           <span className="text-white font-mono">{formatOptimizationValue(v, l)}</span>
                                         </div>
                                       ))}
                                     </div>
                                     <div className="space-y-6">
-                                      <h4 className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-gray-900 pb-2">Performance</h4>
+                                      <h4 className="text-[9px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-900 pb-2">Performance</h4>
                                       {[
                                         ['Sharpe', preview['Sharpe Ratio']],
                                         ['Sortino', preview['Sortino Ratio']],
@@ -5781,13 +5786,13 @@ export default function StrategyTestingPage() {
                                         ['# Trades', preview['# Trades']],
                                       ].map(([l, v]) => (
                                         <div key={l} className="flex justify-between text-[11px] border-b border-gray-900/50 py-1">
-                                          <span className="text-gray-500 font-medium">{l}</span>
+                                          <span className="text-gray-400 font-medium">{l}</span>
                                           <span className="text-[#85e1fe] font-mono">{formatOptimizationValue(v, l)}</span>
                                         </div>
                                       ))}
                                     </div>
                                     <div className="space-y-6">
-                                      <h4 className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-gray-900 pb-2">Trade Metrics</h4>
+                                      <h4 className="text-[9px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-900 pb-2">Trade Metrics</h4>
                                       {[
                                         ['Win Rate %', preview['Win Rate [%]']],
                                         ['Best Trade %', preview['Best Trade [%]']],
@@ -5797,7 +5802,7 @@ export default function StrategyTestingPage() {
                                         ['SQN', preview['SQN']],
                                       ].map(([l, v]) => (
                                         <div key={l} className="flex justify-between text-[11px] border-b border-gray-800/50 py-1">
-                                          <span className="text-gray-500 font-medium">{l}</span>
+                                          <span className="text-gray-400 font-medium">{l}</span>
                                           <span className="text-white font-mono">{formatOptimizationValue(v, l)}</span>
                                         </div>
                                       ))}
@@ -5807,14 +5812,14 @@ export default function StrategyTestingPage() {
                               );
                             }
                             return (
-                              <div className="text-center text-gray-500 py-10 uppercase tracking-widest text-[9px]">Select a result pass to view detailed report</div>
+                              <div className="text-center text-gray-400 py-10 uppercase tracking-widest text-[9px]">Select a result pass to view detailed report</div>
                             );
                           })()}
 
                           {optimisationTab === 'trades' && (
                             <div className="flex flex-col items-center justify-center min-h-[300px] py-10">
-                              <div className="text-gray-600 text-[10px] font-black uppercase tracking-[0.5em]">No trades for an optimisation</div>
-                              <div className="text-gray-800 text-[8px] font-bold mt-4 uppercase tracking-[0.3em]">
+                              <div className="text-gray-400 text-[10px] font-black uppercase tracking-[0.5em]">No trades for an optimisation</div>
+                              <div className="text-gray-400 text-xs font-bold mt-4 uppercase tracking-[0.3em]">
                                 Past runs are listed under the Results tab
                               </div>
                             </div>
@@ -5893,7 +5898,7 @@ export default function StrategyTestingPage() {
                                       <tbody>
                                         {pageRows.map((row: any, i: number) => (
                                           <tr key={startIdx + i} className="border-t border-gray-900 hover:bg-[#121420]">
-                                            <td className="px-4 py-2 text-gray-500">{startIdx + i + 1}</td>
+                                            <td className="px-4 py-2 text-gray-400">{startIdx + i + 1}</td>
                                             {Object.values(row).map((val: any, j: number) => (
                                               <td key={j} className="px-4 py-2 text-white whitespace-nowrap">
                                                 {typeof val === 'number' ? val.toFixed(2) : String(val)}
@@ -5906,7 +5911,7 @@ export default function StrategyTestingPage() {
                                   </div>
                                 </div>
                                 <div className="flex items-center justify-between mt-3 text-[10px] font-black uppercase tracking-widest">
-                                  <span className="text-gray-500">
+                                  <span className="text-gray-400">
                                     Showing {startIdx + 1}–{endIdx} of {totalRows}
                                   </span>
                                   <div className="flex items-center gap-2">
@@ -5935,7 +5940,7 @@ export default function StrategyTestingPage() {
                             )
                           })()
                         ) : (
-                          <div className="text-center text-gray-500 py-20 font-bold uppercase tracking-widest text-xs">No chart data available</div>
+                          <div className="text-center text-gray-400 py-20 font-bold uppercase tracking-widest text-xs">No chart data available</div>
                         )}
                       </div>
                     )}
@@ -5945,7 +5950,7 @@ export default function StrategyTestingPage() {
                       <div className="p-6 space-y-12">
                         {/* History Section - Only Backtest History here */}
                         <div>
-                          <h3 className="text-xs font-black text-gray-500 mb-6 uppercase tracking-[0.4em]">Backtest History</h3>
+                          <h3 className="text-xs font-black text-gray-400 mb-6 uppercase tracking-[0.4em]">Backtest History</h3>
                           <BacktestHistoryList
                             strategyId={strategy_id || ''}
                             isCustomStrategy={isDevModeStrategy}
@@ -5956,7 +5961,7 @@ export default function StrategyTestingPage() {
 
                         {/* Current Results Section */}
                         <div>
-                          <h3 className="text-xs font-black text-gray-500 mb-6 uppercase tracking-[0.4em]">Current Trades</h3>
+                          <h3 className="text-xs font-black text-gray-400 mb-6 uppercase tracking-[0.4em]">Current Trades</h3>
                           {backtestDetail.trades_data && backtestDetail.trades_data.length > 0 ? (
                             (() => {
                               // Balance is a running sum, so it is built over every trade
@@ -6011,7 +6016,7 @@ export default function StrategyTestingPage() {
                                     </div>
                                   </div>
                                   <div className="flex items-center justify-between mt-3 text-[10px] font-black uppercase tracking-widest">
-                                    <span className="text-gray-500">
+                                    <span className="text-gray-400">
                                       Showing {startIdx + 1}–{endIdx} of {totalTrades}
                                     </span>
                                     <div className="flex items-center gap-2">
@@ -6040,7 +6045,7 @@ export default function StrategyTestingPage() {
                               )
                             })()
                           ) : (
-                            <div className="text-center text-gray-500 py-20 font-bold uppercase tracking-widest text-xs">No trades data available</div>
+                            <div className="text-center text-gray-400 py-20 font-bold uppercase tracking-widest text-xs">No trades data available</div>
                           )}
                         </div>
                       </div>
@@ -6052,7 +6057,7 @@ export default function StrategyTestingPage() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                           {/* Column 1 */}
                           <div className="space-y-4">
-                            <h3 className="text-xs font-black text-gray-500 mb-4 uppercase tracking-widest">General</h3>
+                            <h3 className="text-xs font-black text-gray-400 mb-4 uppercase tracking-widest">General</h3>
                             <div className="space-y-3">
                               <div className="flex justify-between border-b border-gray-900 py-2 text-[11px]">
                                 <span className="text-gray-400">Start:</span>
@@ -6084,7 +6089,7 @@ export default function StrategyTestingPage() {
                           </div>
                           {/* Column 2 */}
                           <div className="space-y-4">
-                            <h3 className="text-xs font-black text-gray-500 mb-4 uppercase tracking-widest">Risk/Reward</h3>
+                            <h3 className="text-xs font-black text-gray-400 mb-4 uppercase tracking-widest">Risk/Reward</h3>
                             <div className="space-y-3">
                               <div className="flex justify-between border-b border-gray-900 py-2 text-[11px]">
                                 <span className="text-gray-400">Sharpe Ratio:</span>
@@ -6122,7 +6127,7 @@ export default function StrategyTestingPage() {
                           </div>
                           {/* Column 3 */}
                           <div className="space-y-4">
-                            <h3 className="text-xs font-black text-gray-500 mb-4 uppercase tracking-widest">Strategy</h3>
+                            <h3 className="text-xs font-black text-gray-400 mb-4 uppercase tracking-widest">Strategy</h3>
                             <div className="space-y-3">
                               <div className="flex justify-between border-b border-gray-900 py-2 text-[11px]">
                                 <span className="text-gray-400">Trades:</span>
@@ -6167,7 +6172,7 @@ export default function StrategyTestingPage() {
                         {renderOptimisationHistory()}
                         {optimisationResult && (
                           <div className="space-y-8">
-                            <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em]">Current Results</h3>
+                            <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.4em]">Current Results</h3>
                             {renderRunCostSummary()}
                             {renderOptimisationDownloads()}
                             <div className="overflow-x-auto">
@@ -6183,7 +6188,7 @@ export default function StrategyTestingPage() {
                   </div>
                 ) : backtestResultTab === 'trades' ? (
                   <div className="w-full bg-[#000000] p-6">
-                    <h3 className="text-xs font-black text-gray-500 mb-4 uppercase tracking-[0.4em]">Backtest History</h3>
+                    <h3 className="text-xs font-black text-gray-400 mb-4 uppercase tracking-[0.4em]">Backtest History</h3>
                     {strategy_id ? (
                       <BacktestHistoryList
                         strategyId={strategy_id}
@@ -6192,7 +6197,7 @@ export default function StrategyTestingPage() {
                         isInline={true}
                       />
                     ) : (
-                      <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest">
+                      <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">
                         Save the strategy to view its backtest history.
                       </p>
                     )}
@@ -6205,7 +6210,7 @@ export default function StrategyTestingPage() {
                       {renderOptimisationHistory()}
                       {optimisationResult && (
                         <div className="space-y-8">
-                          <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em]">Current Results</h3>
+                          <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.4em]">Current Results</h3>
                           {renderRunCostSummary()}
                           {renderOptimisationDownloads()}
                           <div className="overflow-x-auto">
@@ -6249,7 +6254,7 @@ export default function StrategyTestingPage() {
                   {["strategy", "backtest", "optimisation", "properties"].map((tab) => (
                     <button
                       key={tab}
-                      className={`py-4 text-center text-[13px] font-black uppercase tracking-widest transition-all border-t-2 ${activeTab === tab ? "bg-[#121420] text-[#85e1fe] border-[#85e1fe]" : "bg-[#0a0b12] text-gray-500 hover:text-gray-300 hover:bg-[#161927] border-transparent"
+                      className={`py-4 text-center text-[13px] font-black uppercase tracking-widest transition-all border-t-2 ${activeTab === tab ? "bg-[#121420] text-[#85e1fe] border-[#85e1fe]" : "bg-[#0a0b12] text-gray-400 hover:text-gray-300 hover:bg-[#161927] border-transparent"
                         }`}
                       onClick={() => handleTabChange(tab)}
                     >
@@ -6358,7 +6363,7 @@ export default function StrategyTestingPage() {
                             <option value="America/New_York">EST (Eastern Standard Time)</option>
                             <option value="Asia/Kolkata">Asia/Kolkata</option>
                           </select>
-                          <p className="text-xs text-gray-500 mt-1">
+                          <p className="text-xs text-gray-400 mt-1">
                             Select the timezone for trading session configuration
                           </p>
                         </div>
@@ -6894,7 +6899,7 @@ export default function StrategyTestingPage() {
                           ? 'Setting up walk forward optimization with droplets...'
                           : 'Setting up regular optimization with droplets...'}
                       </p>
-                      <p className="text-sm text-gray-500 text-center mt-2">
+                      <p className="text-sm text-gray-400 text-center mt-2">
                         Please wait, this may take a few moments
                       </p>
                       <button

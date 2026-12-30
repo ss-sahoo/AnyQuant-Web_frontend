@@ -39,7 +39,7 @@ export function StatTile({ label, value, hint }: { label: string; value: React.R
     <div className="bg-[#1a1d2e] border border-gray-800 rounded-xl p-4">
       <p className="text-xs text-gray-400 mb-2">{label}</p>
       <p className="text-2xl font-light text-white tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-gray-500 mt-1">{hint}</p>}
+      {hint && <p className="text-xs text-gray-400 mt-1">{hint}</p>}
     </div>
   )
 }

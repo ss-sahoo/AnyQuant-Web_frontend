@@ -629,7 +629,7 @@ function BacktestResultsClient() {
                       >
                         <div className="flex flex-col items-center gap-3">
                           <div className="w-6 h-6 border-2 border-gray-600 border-t-[#85e1fe] rounded-full animate-spin" />
-                          <span className="text-gray-500 text-sm">Loading chart...</span>
+                          <span className="text-gray-400 text-sm">Loading chart...</span>
                         </div>
                       </div>
                     )}

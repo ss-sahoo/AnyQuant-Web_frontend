@@ -74,7 +74,7 @@ function StatusBadge({ status }: { status: string | null | undefined }) {
   )
 }
 
-const sectionHeading = "text-xs font-black text-gray-500 uppercase tracking-[0.4em] mb-4"
+const sectionHeading = "text-xs font-black text-gray-400 uppercase tracking-[0.4em] mb-4"
 const tableClass = "min-w-full text-[11px] border-separate border-spacing-y-1"
 const headRowClass = "bg-[#141721] text-gray-400 font-black uppercase tracking-widest text-[9px]"
 const rowClass = "bg-[#080A10] text-white"
@@ -186,7 +186,7 @@ function VerdictTable({ verdict }: { verdict: any }) {
               <tr key={idx} className={rowClass}>
                 <td className="px-4 py-3 font-semibold">{criterion.name}</td>
                 <td className="px-4 py-3 font-mono text-gray-300">{criterion.threshold}</td>
-                <td className={`px-4 py-3 font-mono ${criterion.observed === "skipped" ? "text-gray-500 italic" : ""}`}>
+                <td className={`px-4 py-3 font-mono ${criterion.observed === "skipped" ? "text-gray-400 italic" : ""}`}>
                   {criterion.observed}
                 </td>
                 <td className="px-4 py-3 text-center"><StatusBadge status={criterion.status} /></td>
@@ -255,7 +255,7 @@ function RegimeTable({ regimes }: { regimes: any }) {
   return (
     <div>
       <h3 className={sectionHeading}>Performance by Market Regime</h3>
-      <p className="text-[11px] text-gray-500 mb-3">
+      <p className="text-[11px] text-gray-400 mb-3">
         Monthly figures. A regime needs at least {regimes?.min_months ?? 20} synthetic months to be judged.
       </p>
       <div className="overflow-x-auto">
@@ -282,7 +282,7 @@ function RegimeTable({ regimes }: { regimes: any }) {
               const isTotal = row.regime === "All months"
               if (!row.enough_months) {
                 return (
-                  <tr key={row.regime} className="bg-[#080A10] text-gray-600">
+                  <tr key={row.regime} className="bg-[#080A10] text-gray-400">
                     <td className="px-4 py-3 font-semibold">{row.regime}</td>
                     <td className="px-4 py-3 text-right font-mono">{syn.months ?? 0}</td>
                     <td className="px-4 py-3 text-center italic" colSpan={REGIME_COLUMNS - 2}>not enough data</td>
@@ -481,7 +481,7 @@ function DistributionHistogram({ spec, dist, real }: { spec: MetricSpec; dist: a
     <div className="bg-[#080A10] rounded-lg p-4">
       <div className="flex items-baseline justify-between mb-2">
         <h4 className="text-[11px] font-black uppercase tracking-widest text-gray-300">{spec.label}</h4>
-        <span className="text-[10px] text-gray-500">
+        <span className="text-[10px] text-gray-400">
           Real <span className="text-[#fbbf24] font-mono">{fmt(real, spec)}</span>
           {isNumber(dist?.real_percentile) ? ` · percentile ${dist.real_percentile.toFixed(0)}` : ""}
         </span>
@@ -599,7 +599,7 @@ function RobustScoreHistogram({ simulation }: { simulation: any }) {
   const skipped = values.length - values.filter(isNumber).length
   if (rows.length === 0) {
     return (
-      <div className="min-h-[300px] flex items-center justify-center text-gray-500 text-[10px] font-black uppercase tracking-[0.4em] text-center">
+      <div className="min-h-[300px] flex items-center justify-center text-gray-400 text-[10px] font-black uppercase tracking-[0.4em] text-center">
         No synthetic path produced a finite objective
       </div>
     )
@@ -611,7 +611,7 @@ function RobustScoreHistogram({ simulation }: { simulation: any }) {
   return (
     <div>
       <h3 className={sectionHeading}>Winner on Synthetic Markets: {objective}</h3>
-      <p className="text-[11px] text-gray-500 mb-3">
+      <p className="text-[11px] text-gray-400 mb-3">
         {objective} of the winning parameters on each synthetic path.
         {skipped > 0 ? ` ${skipped} failed path${skipped === 1 ? "" : "s"} left out.` : ""}
       </p>

@@ -364,7 +364,7 @@ function CustomBacktestResultsClient() {
                           })
                         })()}
                       </div>
-                      <div className="flex justify-between mt-2 text-xs text-gray-500">
+                      <div className="flex justify-between mt-2 text-xs text-gray-400">
                         <span>Min: ${Math.min(...equityValues).toFixed(0)}</span>
                         <span>Max: ${Math.max(...equityValues).toFixed(0)}</span>
                       </div>

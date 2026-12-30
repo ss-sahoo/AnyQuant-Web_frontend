@@ -381,7 +381,7 @@ function SettingCard({ entry, draft, error, changed, resetting, onEdit, onReset 
             {changed && <span className="text-[#6BCAE2] text-xs">{resetting ? "reset on save" : "unsaved"}</span>}
             {!changed && entry.overridden && <span className="text-xs text-amber-300">changed by admin</span>}
           </h3>
-          <p className="text-xs text-gray-500 font-mono">{entry.key}</p>
+          <p className="text-xs text-gray-400 font-mono">{entry.key}</p>
         </div>
         {(entry.overridden || changed) && !resetting && (
           <button
@@ -478,7 +478,7 @@ function SettingCard({ entry, draft, error, changed, resetting, onEdit, onReset 
       {error ? (
         <p className="text-xs text-red-400 mt-3">{error}</p>
       ) : (
-        <p className="text-xs text-gray-500 mt-3">Code default: {describeValue(entry, entry.code_default)}</p>
+        <p className="text-xs text-gray-400 mt-3">Code default: {describeValue(entry, entry.code_default)}</p>
       )}
     </AdminCard>
   )
@@ -503,7 +503,7 @@ function NumberInput({ entry, label, value, placeholder, onChange }: {
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-[#141721] text-white rounded-md px-3 py-2 border border-gray-800 focus:outline-none focus:border-[#6BCAE2] placeholder:text-gray-600"
+        className="bg-[#141721] text-white rounded-md px-3 py-2 border border-gray-800 focus:outline-none focus:border-[#6BCAE2] placeholder:text-gray-400"
       />
     </label>
   )

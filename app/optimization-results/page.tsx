@@ -392,7 +392,7 @@ function OptimizationResultsContent() {
                       {file.name}
                     </span>
                     {file.size != null && (
-                      <span className="text-gray-500 text-xs whitespace-nowrap">
+                      <span className="text-gray-400 text-xs whitespace-nowrap">
                         {(file.size / 1024).toFixed(0)} KB
                       </span>
                     )}
@@ -658,9 +658,9 @@ function OptimizationResultsContent() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-4 py-2 rounded-full text-sm font-semibold ${
-                    jobData.status?.toLowerCase() === 'completed' || jobData.status?.toLowerCase() === 'success' ? 'bg-green-500 text-white' :
-                    jobData.status?.toLowerCase() === 'running' ? 'bg-blue-500 text-white' :
-                    jobData.status?.toLowerCase() === 'failed' ? 'bg-red-500 text-white' :
+                    jobData.status?.toLowerCase() === 'completed' || jobData.status?.toLowerCase() === 'success' ? 'bg-green-500 text-black' :
+                    jobData.status?.toLowerCase() === 'running' ? 'bg-blue-600 text-white' :
+                    jobData.status?.toLowerCase() === 'failed' ? 'bg-red-600 text-white' :
                     jobData.status?.toLowerCase() === 'cancelled' ? 'bg-yellow-500 text-black' :
                     'bg-gray-500 text-white'
                   }`}>
@@ -698,7 +698,7 @@ function OptimizationResultsContent() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-gray-400">{getProgressPercentage()}%</span>
                     {jobData.status?.toLowerCase() === 'running' && jobData.started_at && (
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-400">
                         • Running for {(() => {
                           const startTime = new Date(jobData.started_at).getTime();
                           const now = Date.now();
@@ -770,7 +770,7 @@ function OptimizationResultsContent() {
             <div className="flex flex-col items-center justify-center py-20">
               <RefreshCw className="w-16 h-16 animate-spin text-[#85e1fe] mb-4" />
               <p className="text-xl text-gray-400">Optimization in progress...</p>
-              <p className="text-sm text-gray-500 mt-2">You can navigate away and come back later</p>
+              <p className="text-sm text-gray-400 mt-2">You can navigate away and come back later</p>
             </div>
           )}
 
@@ -1082,7 +1082,12 @@ function OptimizationResultsContent() {
                               setSelectedTab('report');
                             }}
                           >
-                            <td className="px-2 py-2">{idx + 1}</td>
+                            <td className="px-2 py-2">
+                              {/* Keyboard way into the row: Enter and Space fire a click, which bubbles to the row's handler. */}
+                              <button type="button" aria-label={`Open report for result ${idx + 1}`} className="underline underline-offset-4">
+                                {idx + 1}
+                              </button>
+                            </td>
                             <td className="px-2 py-2">{row['Return [%]']?.toFixed(2) || '-'}</td>
                             <td className="px-2 py-2">{row['Equity Final [$]']?.toFixed(2) || '-'}</td>
                             <td className="px-2 py-2">{row['# Trades'] || '-'}</td>

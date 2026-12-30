@@ -62,7 +62,7 @@ export function OptimisationProgressPanel({
             <div className="mt-2 text-sm font-semibold text-white">
               {phaseLabel}
               {phaseTotal > 0 && (
-                <span className="ml-2 text-[11px] font-medium text-gray-500">
+                <span className="ml-2 text-[11px] font-medium text-gray-400">
                   Phase {phaseIndex} of {phaseTotal}
                 </span>
               )}

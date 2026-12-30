@@ -170,7 +170,7 @@ export default function StrategyBuilderPage() {
           <div className="flex-1 min-w-0 flex flex-col">
             <div className="flex">
               <div
-                className={`relative flex-1 py-3 text-center font-medium cursor-pointer ${activeTab === "create" ? "bg-[#c7c7c7] text-black" : "bg-[#9d9d9d] text-white"
+                className={`relative flex-1 py-3 text-center font-medium cursor-pointer ${activeTab === "create" ? "bg-[#c7c7c7] text-black" : "bg-[#9d9d9d] text-black"
                   }`}
                 onClick={() => setActiveTab("create")}
               >
@@ -180,7 +180,7 @@ export default function StrategyBuilderPage() {
                 )}
               </div>
               <div
-                className={`flex-1 py-3 text-center font-medium cursor-pointer ${activeTab === "test" ? "bg-[#c7c7c7] text-black" : "bg-[#9d9d9d] text-white"
+                className={`flex-1 py-3 text-center font-medium cursor-pointer ${activeTab === "test" ? "bg-[#c7c7c7] text-black" : "bg-[#9d9d9d] text-black"
                   }`}
                 onClick={() => setActiveTab("test")}
               >

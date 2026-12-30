@@ -5248,14 +5248,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
         components.push(
           <div key={`inp1-${index}`} className="flex items-center relative group">
-            <div
+            <button
+              type="button"
               className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
               onMouseEnter={(e) => handleMouseEnter(e, condition, "inp1", index)}
               onMouseLeave={handleMouseLeave}
               onClick={() => handleComponentClick(activeStatementIndex, index, "inp1")}
             >
               {displayName}
-            </div>
+            </button>
             <button
               onClick={() => removeComponent(activeStatementIndex, index, "inp1")}
               className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5306,14 +5307,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
         components.push(
           <div key={`operator-${index}`} className="flex items-center relative group">
-            <div
+            <button
+              type="button"
               className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
               onMouseEnter={(e) => handleMouseEnter(e, condition, "operator", index)}
               onMouseLeave={handleMouseLeave}
               onClick={() => handleComponentClick(activeStatementIndex, index, "operator")}
             >
               {operatorDisplay}
-            </div>
+            </button>
             <button
               onClick={() => removeComponent(activeStatementIndex, index, "operator")}
               className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5404,14 +5406,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
               // Rest of the existing code for non-editable values
               components.push(
                 <div key={`inp2-${index}`} className="flex items-center relative group">
-                  <div
+                  <button
+                    type="button"
                     className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
                     onMouseEnter={(e) => handleMouseEnter(e, condition, "inp2", index)}
                     onMouseLeave={handleMouseLeave}
                     onClick={() => handleComponentClick(activeStatementIndex, index, "inp2")}
                   >
                     {condition.inp2.value}
-                  </div>
+                  </button>
                   <button
                     onClick={() => removeComponent(activeStatementIndex, index, "inp2")}
                     className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5429,14 +5432,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
               components.push(
                 <div key={`inp2-${index}`} className="flex items-center relative group">
-                  <div
+                  <button
+                    type="button"
                     className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
                     onMouseEnter={(e) => handleMouseEnter(e, condition, "inp2", index)}
                     onMouseLeave={handleMouseLeave}
                     onClick={() => handleComponentClick(activeStatementIndex, index, "inp2")}
                   >
                     {displayName}
-                  </div>
+                  </button>
                   <button
                     onClick={() => removeComponent(activeStatementIndex, index, "inp2")}
                     className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5450,14 +5454,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
               components.push(
                 <div key={`inp2-${index}`} className="flex items-center relative group">
-                  <div
+                  <button
+                    type="button"
                     className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
                     onMouseEnter={(e) => handleMouseEnter(e, condition, "inp2", index)}
                     onMouseLeave={handleMouseLeave}
                     onClick={() => handleComponentClick(activeStatementIndex, index, "inp2")}
                   >
                     {priceType}
-                  </div>
+                  </button>
                   <button
                     onClick={() => removeComponent(activeStatementIndex, index, "inp2")}
                     className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5473,14 +5478,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
             components.push(
               <div key={`inp2-${index}`} className="flex items-center relative group">
-                <div
+                <button
+                  type="button"
                   className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
                   onMouseEnter={(e) => handleMouseEnter(e, condition, "inp2", index)}
                   onMouseLeave={handleMouseLeave}
                   onClick={() => handleComponentClick(activeStatementIndex, index, "inp2")}
                 >
                   {displayName}
-                </div>
+                </button>
                 <button
                   onClick={() => removeComponent(activeStatementIndex, index, "inp2")}
                   className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5501,14 +5507,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
             components.push(
               <div key={`inp2-${index}`} className="flex items-center relative group">
-                <div
+                <button
+                  type="button"
                   className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
                   onMouseEnter={(e) => handleMouseEnter(e, condition, "inp2", index)}
                   onMouseLeave={handleMouseLeave}
                   onClick={() => handleComponentClick(activeStatementIndex, index, "inp2")}
                 >
                   {displayName}
-                </div>
+                </button>
                 <button
                   onClick={() => removeComponent(activeStatementIndex, index, "inp2")}
                   className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5533,12 +5540,13 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
 
           components.push(
             <div key={`inp2-${index}`} className="flex items-center relative group">
-              <div
+              <button
+                type="button"
                 className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
                 onClick={() => handleComponentClick(activeStatementIndex, index, "inp2")}
               >
                 {displayName}
-              </div>
+              </button>
               <button
                 onClick={() => removeComponent(activeStatementIndex, index, "inp2")}
                 className="absolute -top-2 -right-2 bg-[#808080] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -5600,14 +5608,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
       if (condition.Accumulate) {
         components.push(
           <div key={`accumulator-${index}`} className="flex items-center relative group">
-            <div
+            <button
+              type="button"
               className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
               onClick={() => handleComponentClick(activeStatementIndex, index, "accumulate")}
               onMouseEnter={(e) => handleMouseEnter(e, condition, "accumulate", index)}
               onMouseLeave={handleMouseLeave}
             >
               {`Accumulate${condition.Accumulate.forPeriod ? `: ${condition.Accumulate.forPeriod}` : ""}`}
-            </div>
+            </button>
             <button
               onClick={() => {
                 const newStatements = [...statements]
@@ -5627,14 +5636,15 @@ export function StrategyBuilder({ initialName, initialInstrument, strategyData, 
       if (condition.Then) {
         components.push(
           <div key={`then-${index}`} className="flex items-center relative group">
-            <div
+            <button
+              type="button"
               className="bg-[#C5C5C5] text-black px-3 py-2 mt-3 rounded-md mr-2 mb-2 transition-all duration-200 hover:bg-[#D5D5D5] cursor-pointer"
               onMouseEnter={(e) => handleMouseEnter(e, condition, "then", index)}
               onMouseLeave={handleMouseLeave}
               onClick={() => handleComponentClick(activeStatementIndex, index, "then")}
             >
               Then
-            </div>
+            </button>
             <button
               onClick={() => {
                 const newStatements = [...statements]

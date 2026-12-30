@@ -159,7 +159,7 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
           </div>
         ) : backtestResults.length === 0 ? (
           <div className="text-center py-20 bg-[#141721] rounded-lg">
-            <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.4em]">No previous backtest results</p>
+            <p className="text-gray-400 text-[10px] font-black uppercase tracking-[0.4em]">No previous backtest results</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -251,7 +251,7 @@ export function BacktestHistoryList({ strategyId, isCustomStrategy = false, onCl
                   const end = Math.min(start + PAGE_SIZE, backtestResults.length)
                   return (
                     <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest">
-                      <span className="text-gray-500">
+                      <span className="text-gray-400">
                         {start + 1}–{end} of {backtestResults.length}
                       </span>
                       <button

@@ -1408,7 +1408,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                 placeholder="e.g., my_rsi_strategy"
                 className="w-full px-4 py-3 bg-[#151718] border border-[#2A2D42] rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#85e1fe] transition-colors"
               />
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-gray-400">
                 Use letters, numbers, and underscores only. Cannot start with a number.
               </p>
             </div>
@@ -1441,7 +1441,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                       Loading strategies...
                     </div>
                   ) : customStrategies.length === 0 ? (
-                    <div className="p-4 text-center text-gray-500 text-sm">
+                    <div className="p-4 text-center text-gray-400 text-sm">
                       No custom strategies yet. Create one above!
                     </div>
                   ) : (
@@ -1456,7 +1456,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                           <div className="flex items-center justify-between">
                             <div className="flex-1 min-w-0">
                               <p className="text-white text-sm font-medium truncate">{strategy.name}</p>
-                              <p className="text-xs text-gray-500">
+                              <p className="text-xs text-gray-400">
                                 {strategy.status === "compiled" ? (
                                   <span className="text-green-400">● Compiled</span>
                                 ) : strategy.status === "active" ? (
@@ -1591,7 +1591,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                         }`}
                       >
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs text-gray-500">Parameter {index + 1}</span>
+                          <span className="text-xs text-gray-400">Parameter {index + 1}</span>
                           <button
                             onClick={() => removeParameter(index)}
                             className="text-xs text-red-400 hover:text-red-300"
@@ -1626,7 +1626,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                             overflow the narrow sidebar regardless of browser
                             min-width quirks. */}
                         <div className="mb-2">
-                          <span className="block text-xs text-gray-500 mb-1">Default</span>
+                          <span className="block text-xs text-gray-400 mb-1">Default</span>
                           {param.type === "bool" ? (
                             <label className="inline-flex items-center gap-2 cursor-pointer">
                               <input
@@ -1709,7 +1709,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                         {/* Select options editor */}
                         {param.type === "select" && (
                           <div className="mb-2">
-                            <div className="text-xs text-gray-500 mb-1">Options</div>
+                            <div className="text-xs text-gray-400 mb-1">Options</div>
                             <textarea
                               rows={2}
                               value={(param.options ?? []).join("\n")}
@@ -1774,12 +1774,12 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                   + Add File
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mb-3">
+              <p className="text-xs text-gray-400 mb-3">
                 Name each dataset your code reads and pick the timeframe of the file that fills it.
               </p>
 
               <div className="p-3 bg-[#151718] rounded-lg border border-[#2A2D42]">
-                <div className="grid grid-cols-[1fr_1fr_auto] gap-2 mb-1.5 text-[10px] uppercase tracking-wide text-gray-500">
+                <div className="grid grid-cols-[1fr_1fr_auto] gap-2 mb-1.5 text-[10px] uppercase tracking-wide text-gray-400">
                   <span>Variable</span>
                   <span>Timeframe</span>
                   <span className="w-5" />
@@ -1824,7 +1824,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                           </select>
                           <button
                             onClick={() => removeDataBinding(index)}
-                            className="text-gray-500 hover:text-red-400 transition-colors p-0.5"
+                            className="text-gray-400 hover:text-red-400 transition-colors p-0.5"
                             title="Remove data file"
                             aria-label={`Remove data file ${index + 1}`}
                           >
@@ -1848,14 +1848,14 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                   })}
 
                   {dataMapping.length === 0 && (
-                    <p className="text-xs text-gray-500 py-1">
+                    <p className="text-xs text-gray-400 py-1">
                       No data files yet — add one so the backtest knows what to load.
                     </p>
                   )}
                 </div>
 
                 {dataMapping.length > 0 && (
-                  <p className="mt-3 pt-3 border-t border-[#2A2D42] text-[11px] text-gray-500">
+                  <p className="mt-3 pt-3 border-t border-[#2A2D42] text-[11px] text-gray-400">
                     The Strategy Tester will ask for {dataMappingTimeframes(dataMapping).length} file
                     {dataMappingTimeframes(dataMapping).length === 1 ? "" : "s"}:{" "}
                     {dataMappingTimeframes(dataMapping).join(", ")}
@@ -1892,7 +1892,7 @@ export function DeveloperModePage({ onBack, onCompile, onSave, onGoToBacktest, o
                 {codeType === "component" ? (componentName || "untitled") : "strategy"}.{language === "python" ? "py" : "pine"}
               </span>
             </div>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-gray-400">
               {code.split("\n").length} lines
             </span>
           </div>
