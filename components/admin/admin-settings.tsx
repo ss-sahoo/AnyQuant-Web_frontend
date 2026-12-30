@@ -26,11 +26,13 @@ const SECTION_LABELS: Record<string, string> = {
   robust: "Market-Sim V2",
   backtest: "Trading",
   cloud: "Cloud",
+  queue: "Queue",
 }
 
 const SECTION_NOTES: Record<string, string> = {
   simulation: "Market keys (seed, generator, overlays, zero drift, valid paths) apply to V1 and V2.",
   backtest: "Apply to every run of both strategy kinds: backtest, optimisation, walk-forward, V1, V2.",
+  queue: "Controls how many no-code and Developer-Mode backtests run at the same time. Set to 1 for sequential execution (lowest memory usage). Changes apply immediately without restarting the server.",
 }
 
 /** A key's form state: numbers as typed, choices and subsets as picked. */
