@@ -458,6 +458,9 @@ export default function StrategyTestingPage() {
 
   // run_id refs for server-side cancellation
   const backtestRunIdRef = useRef<string | null>(null)
+  // Raised by every start and cancel, so a run cancelled before its start reply
+  // came back can tell that it is no longer the one on screen.
+  const backtestAttemptRef = useRef(0)
   const optimisationRunIdRef = useRef<string | null>(null)
   const walkForwardRunIdRef = useRef<string | null>(null)
 
@@ -2014,6 +2017,8 @@ export default function StrategyTestingPage() {
       return
     }
 
+    const attempt = ++backtestAttemptRef.current
+    const isCurrent = () => backtestAttemptRef.current === attempt
     try {
       setIsLoading(true)
       backtestShownRef.current++
@@ -2097,10 +2102,17 @@ export default function StrategyTestingPage() {
         throw new Error(startData?.error || "Backtest did not start — no run_id returned.")
       }
 
+      if (!isCurrent()) {
+        // Cancelled before the server had named the run, so the stop is sent now.
+        cancelBacktest(startData.run_id)
+          .catch((e) => console.error("❌ cancel-backtest failed:", e))
+        return
+      }
+
       backtestRunIdRef.current = startData.run_id
       const showQueuePlace = (job: any) => {
         // A poll still in flight when its run was cancelled must not label the next run.
-        if (backtestRunIdRef.current !== startData.run_id) return
+        if (!isCurrent()) return
         setBacktestQueue(job?.status === 'queued' ? { position: job.queue_position ?? null, length: job.queue_length } : null)
       }
       showQueuePlace(startData)
@@ -2194,6 +2206,7 @@ export default function StrategyTestingPage() {
       }
     } catch (error: any) {
       console.error("Backtest Error:", error)
+      if (!isCurrent()) return // its user had already cancelled it
 
       // Check if this is a MetaAPI-related error
       const errorMessage = error.message || "Unknown error"
@@ -2224,13 +2237,16 @@ export default function StrategyTestingPage() {
         showToast("Backtest Error: " + errorMessage, 'error')
       }
     } finally {
-      setIsLoading(false)
-      setBacktestQueue(null)
-      backtestRunIdRef.current = null
+      if (isCurrent()) {
+        setIsLoading(false)
+        setBacktestQueue(null)
+        backtestRunIdRef.current = null
+      }
     }
   }
 
   const cancelBacktestRun = () => {
+    backtestAttemptRef.current++
     backtestPollerRef.current?.()
     backtestPollerRef.current = null
     const runId = backtestRunIdRef.current
