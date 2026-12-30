@@ -7,13 +7,15 @@ import { X, Eye, EyeOff } from "lucide-react"
 
 interface DeleteAccountModalProps {
   onClose: () => void
-  onDelete: (password: string) => void
+  /** Rejects when the account was not deleted. */
+  onDelete: (password: string) => Promise<void>
 }
 
 export function DeleteAccountModal({ onClose, onDelete }: DeleteAccountModalProps) {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
+  const [deleting, setDeleting] = useState(false)
 
   const modalRef = useRef<HTMLDivElement>(null)
 
@@ -45,15 +47,26 @@ export function DeleteAccountModal({ onClose, onDelete }: DeleteAccountModalProp
     }
   }, [onClose])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError("")
 
     if (!password) {
       setError("Password is required")
       return
     }
 
-    onDelete(password)
+    setDeleting(true)
+    try {
+      await onDelete(password)
+    } catch (err: any) {
+      setError(
+        err?.message === "Not Found"
+          ? "Account deletion is not available yet. Your account has not been deleted."
+          : err?.message || "Failed to delete account",
+      )
+      setDeleting(false)
+    }
   }
 
   return (
@@ -112,9 +125,10 @@ export function DeleteAccountModal({ onClose, onDelete }: DeleteAccountModalProp
           {/* Delete Button */}
           <button
             type="submit"
-            className="w-full py-3 bg-red-600 rounded-full text-white hover:bg-red-700 transition-colors font-medium"
+            disabled={deleting}
+            className="w-full py-3 bg-red-600 rounded-full text-white hover:bg-red-700 transition-colors font-medium disabled:opacity-50"
           >
-            Delete
+            {deleting ? "Deleting..." : "Delete"}
           </button>
         </form>
       </div>

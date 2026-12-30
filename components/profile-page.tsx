@@ -7,10 +7,12 @@ import { EditProfileModal } from "@/components/edit-profile-modal"
 import { ChangePasswordModal } from "@/components/change-password-modal"
 import { DeleteAccountModal } from "@/components/delete-account-modal"
 import { ArrowRight } from "lucide-react"
-import { getUserProfile } from "@/app/AllApiCalls"
+import { useRouter } from "next/navigation"
+import { deleteAccount, getUserProfile } from "@/app/AllApiCalls"
 import { resolveBackendUrl } from "@/lib/api-base"
 
 export function ProfilePage() {
+  const router = useRouter()
   const [showEditModal, setShowEditModal] = useState(false)
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -19,9 +21,6 @@ export function ProfilePage() {
     email: "",
     phone: "",
     profile_image: null as string | null,
-    login: "50349898549",
-    server: "AnyQuant-Demo",
-    connected: "Access Point NG 1",
   })
   // Function to fetch user profile data
   const fetchUserProfile = async () => {
@@ -57,9 +56,12 @@ export function ProfilePage() {
     setShowPasswordModal(false)
   }
 
-  const handleDeleteAccount = (password: string) => {
-    console.log("Deleting account")
-    setShowDeleteModal(false)
+  // A failure propagates to the modal, which shows it and stays open.
+  const handleDeleteAccount = async (password: string) => {
+    await deleteAccount(password)
+    localStorage.removeItem("auth_token")
+    localStorage.removeItem("user_id")
+    router.replace("/auth")
   }
 
   return (
@@ -126,21 +128,6 @@ export function ProfilePage() {
                 <span className="text-gray-300">Phone</span>
                 <span>{userData.phone}</span>
               </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Login</span>
-                <span>{userData.login}</span>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Server</span>
-                <span>{userData.server}</span>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Connected</span>
-                <span>{userData.connected}</span>
-              </div>
             </div>
 
             <div className="mt-8 pt-8 border-t border-gray-700">
@@ -155,7 +142,7 @@ export function ProfilePage() {
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-red-500">Delete Account</span>
+                <span className="text-red-400">Delete Account</span>
                 <button
                   onClick={() => setShowDeleteModal(true)}
                   className="text-gray-300 hover:text-white flex items-center"

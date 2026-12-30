@@ -1149,6 +1149,22 @@ export const changePassword = async (old_password, new_password, user_id) => {
 
   return response.json()
 }
+/**
+ * POST /api/delete-account/: permanently delete the signed-in account.
+ * A wrong password is a 400, because `Fetch` signs the user out on any 401.
+ */
+export const deleteAccount = async (password) => {
+  const response = await Fetch("/api/delete-account/", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(errorData.error || "Failed to delete account")
+  }
+}
+
 export const saveOptimisationInput = async (jsonSt, ui_data) => {
   const response = await Fetch("/api/optimisation/save/", {
     method: "POST",
