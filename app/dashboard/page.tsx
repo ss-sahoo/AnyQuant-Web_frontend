@@ -1,14 +1,6 @@
-// import { ResponsiveExpandedDashboard } from "@/components/responsive-expanded-dashboard"
+import { redirect } from "next/navigation"
 
-// export default function DashboardPage() {
-//   return <ResponsiveExpandedDashboard />
-// }
-
-import AuthGuard from "@/hooks/useAuthGuard"
-import DashboardClientPage from "./DashboardClientPage"
-
-export default function HomePage() {
- 
-  return <DashboardClientPage />
-  
+// The old dashboard showed only sample data. Kept so existing links open the real strategy list.
+export default function DashboardPage() {
+  redirect("/home")
 }

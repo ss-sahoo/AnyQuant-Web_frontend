@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Home, User, LogOut, Menu, X, BarChart2, Shield } from "lucide-react"
+import { Home, User, LogOut, Menu, X, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getUserProfile } from "@/app/AllApiCalls"
 import { resolveBackendUrl } from "@/lib/api-base"
@@ -144,17 +144,6 @@ export function MobileSidebar({ currentPage = "home" }: MobileSidebarProps) {
             >
               <Home className="w-6 h-6" />
               <span>Home</span>
-            </Link>
-            <Link
-              href="/dashboard"
-              className={cn(
-                "flex items-center gap-3 transition-colors",
-                currentPage === "dashboard" ? "text-[#6BCAE2]" : "text-white hover:text-[#6BCAE2]",
-              )}
-              onClick={() => setIsOpen(false)}
-            >
-              <BarChart2 className="w-6 h-6" />
-              <span>Dashboard</span>
             </Link>
             <Link
               href="/profile"

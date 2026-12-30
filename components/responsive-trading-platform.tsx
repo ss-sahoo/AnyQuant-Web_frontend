@@ -6,7 +6,6 @@ import { MobileSidebar } from "@/components/mobile-sidebar"
 import { AlgorithmTable } from "@/components/algorithm-table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import Link from "next/link"
 import { AlgorithmShortTable } from "@/components/algorithm-shorttable"
 import { fetchStatement, editStrategy, deleteStatement, addToShortlist, removeFromShortlist, getShortlistedStrategies, duplicateStrategy, listCustomStrategies, getCustomStrategy, updateCustomStrategy, deleteCustomStrategy } from "@/app/AllApiCalls"
 import { Search, X, Code } from "lucide-react"
@@ -351,14 +350,6 @@ const refreshShortlistedAlgorithms = async (pageToFetch = shortlistPage) => {
                   <Search className="h-4 w-4" />
                 </Button>
               )}
-              <Link href="/dashboard">
-                <Button
-                  variant="outline"
-                  className="border-[#6BCAE2] text-[#6BCAE2] hover:bg-[#6BCAE2]/10 hover:text-white w-full sm:w-auto"
-                >
-                  View Dashboard
-                </Button>
-              </Link>
               <Button
                 onClick={handleOpenDeveloperMode}
                 variant="outline"
