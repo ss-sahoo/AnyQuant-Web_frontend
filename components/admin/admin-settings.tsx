@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Lock, RotateCcw, Save } from "lucide-react"
+import { AlertTriangle, Lock, RotateCcw, Save } from "lucide-react"
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast"
 import { getAdminPlatformSettings, updateAdminPlatformSettings } from "@/app/AllApiCalls"
 import {
@@ -14,6 +14,7 @@ import {
   type SubsetSetting,
   type ValueSetting,
 } from "@/lib/platform-settings"
+import { formatDuration } from "@/lib/run-cost-timing"
 import { cn } from "@/lib/utils"
 import { AdminCard, ErrorPanel, formatDateTime } from "./admin-ui"
 
@@ -292,22 +293,28 @@ export function AdminSettings() {
 
       {SECTION_NOTES[section] && <p className="text-xs text-gray-400 -mt-2">{SECTION_NOTES[section]}</p>}
 
-      <div className="grid lg:grid-cols-2 gap-4">
-        {doc.settings
-          .filter((e) => e.section === section)
-          .map((entry) => (
-            <SettingCard
-              key={entry.key}
-              entry={entry}
-              draft={drafts[entry.key]}
-              error={errors[entry.key] || pending.errors[entry.key]}
-              changed={entry.key in pending.changes}
-              resetting={resets.has(entry.key)}
-              onEdit={(patch) => edit(entry.key, patch)}
-              onReset={() => resetKey(entry)}
-            />
-          ))}
-      </div>
+      {(() => {
+        const cloudMaxJobHours = parsePositiveNumber(drafts["cloud.max_job_hours"]?.value)
+        return (
+          <div className="grid lg:grid-cols-2 gap-4">
+            {doc.settings
+              .filter((e) => e.section === section)
+              .map((entry) => (
+                <SettingCard
+                  key={entry.key}
+                  entry={entry}
+                  draft={drafts[entry.key]}
+                  cloudMaxJobHours={cloudMaxJobHours}
+                  error={errors[entry.key] || pending.errors[entry.key]}
+                  changed={entry.key in pending.changes}
+                  resetting={resets.has(entry.key)}
+                  onEdit={(patch) => edit(entry.key, patch)}
+                  onReset={() => resetKey(entry)}
+                />
+              ))}
+          </div>
+        )
+      })()}
 
       <div className="fixed bottom-0 right-0 left-0 md:left-16 bg-[#121420]/95 backdrop-blur border-t border-gray-800 z-30">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-3">
@@ -360,9 +367,34 @@ export function AdminSettings() {
   )
 }
 
-function SettingCard({ entry, draft, error, changed, resetting, onEdit, onReset }: {
+function parseDurationSeconds(raw: string | undefined): number | null {
+  if (!raw || !raw.trim()) return null
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+function parsePositiveNumber(raw: string | undefined): number | null {
+  const n = parseDurationSeconds(raw)
+  return n !== null && n > 0 ? n : null
+}
+
+function walkForwardCloudWarning(
+  entry: SettingEntry,
+  valueRaw: string | undefined,
+  cloudMaxJobHours: number | null,
+): string | null {
+  if (entry.key !== "walk_forward.time_budget_seconds") return null
+  const seconds = parseDurationSeconds(valueRaw)
+  if (seconds === null || cloudMaxJobHours === null) return null
+  // Droplets get +1800 s headroom above the walk-forward budget before cloud.max_job_hours kills them.
+  if (seconds + 1800 <= cloudMaxJobHours * 3600) return null
+  return `Cloud jobs are stopped after ${cloudMaxJobHours} h. Raise the cloud job age limit first.`
+}
+
+function SettingCard({ entry, draft, cloudMaxJobHours, error, changed, resetting, onEdit, onReset }: {
   entry: SettingEntry
   draft: Draft | undefined
+  cloudMaxJobHours: number | null
   error?: string
   changed: boolean
   resetting: boolean
@@ -370,6 +402,7 @@ function SettingCard({ entry, draft, error, changed, resetting, onEdit, onReset 
   onReset: () => void
 }) {
   if (!draft) return null
+  const cloudWarning = walkForwardCloudWarning(entry, draft.value, cloudMaxJobHours)
   return (
     <AdminCard className={cn(error && "border-red-500/60")}>
       <div className="flex items-start justify-between gap-3 mb-1">
@@ -394,7 +427,20 @@ function SettingCard({ entry, draft, error, changed, resetting, onEdit, onReset 
       <p className="text-xs text-gray-400 mb-4">{entry.help}</p>
 
       {entry.kind === "value" && (
-        <NumberInput entry={entry} label="Value" value={draft.value ?? ""} onChange={(v) => onEdit({ value: v })} />
+        <>
+          <NumberInput entry={entry} label="Value" value={draft.value ?? ""} onChange={(v) => onEdit({ value: v })} />
+          {entry.key.endsWith("_seconds") && (
+            <p className="text-xs text-gray-400 mt-1.5">
+              Duration: {formatDuration(parseDurationSeconds(draft.value))}
+            </p>
+          )}
+          {cloudWarning && (
+            <p className="text-xs text-amber-300 mt-2 flex items-start gap-1.5" role="status">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{cloudWarning}</span>
+            </p>
+          )}
+        </>
       )}
 
       {entry.kind === "number" && (
