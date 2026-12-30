@@ -12,22 +12,16 @@ function WalkForwardResultsContent() {
   const [result, setResult] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Get result from URL params, sessionStorage, or fetch by ID
+  // Fetch the result by ID, or read it from sessionStorage/localStorage
   useEffect(() => {
-    const resultParam = searchParams.get('result');
     const idParam = searchParams.get('id');
     // A cloud job's id can also be a local run's; the history list says which.
     const throughDroplet = searchParams.get('source') === 'droplet';
     
-    console.log('🔍 DEBUG: URL params - resultParam:', resultParam, 'idParam:', idParam);
+    // Never read a result from the URL: its plot HTML is rendered, so a crafted link could run scripts.
+    console.log('🔍 DEBUG: URL params - idParam:', idParam);
     
-    if (resultParam) {
-      try {
-        setResult(JSON.parse(decodeURIComponent(resultParam)));
-      } catch (error) {
-        console.error('Error parsing result from URL:', error);
-      }
-    } else if (idParam) {
+    if (idParam) {
       // Fetch the result by ID
       const fetchResult = async () => {
         try {

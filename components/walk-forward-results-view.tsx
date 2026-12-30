@@ -21,6 +21,10 @@ import {
 } from '@/components/walk-forward-failure-panel';
 
 // Why a backtest of a copied fold set won't match the fold's row.
+// Plots need their own scripts and the PNG download. Without `allow-same-origin` they cannot
+// read this app's storage, which holds the login token.
+const PLOT_SANDBOX = "allow-scripts allow-downloads"
+
 const FOLD_COPY_NOTE =
   "A fold's statistics come from its own window, so a backtest over the full range won't reproduce them.";
 
@@ -476,7 +480,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
               {onCopyParameters && (
                 <div className="mb-4 flex flex-wrap items-center gap-4">
                   {copyButton(foldResults[latestFoldIdx], latestFoldIdx, 'Copy latest fold to defaults')}
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-gray-400">
                     The latest fold is the usual choice to trade forward. {FOLD_COPY_NOTE}
                   </span>
                 </div>
@@ -816,6 +820,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                           title={config.name}
                           className="w-full h-[400px] bg-white"
                           style={{ border: 'none' }}
+                          sandbox={PLOT_SANDBOX}
                           srcDoc={plotHtml}
                         />
                       </div>
@@ -833,6 +838,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                     title="Variable Trends"
                     className="w-full h-[400px] bg-white"
                     style={{ border: 'none' }}
+                    sandbox={PLOT_SANDBOX}
                     srcDoc={result.variable_trends_html}
                   />
                 </div>
@@ -848,6 +854,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                         title={name}
                         className="w-full h-[400px] bg-white"
                         style={{ border: 'none' }}
+                        sandbox={PLOT_SANDBOX}
                         srcDoc={html}
                       />
                     </div>
@@ -867,6 +874,7 @@ export function WalkForwardResultsView({ result, section, onCopyParameters, copy
                         title={key}
                         className="w-full h-[400px] bg-white"
                         style={{ border: 'none' }}
+                        sandbox={PLOT_SANDBOX}
                         srcDoc={value}
                       />
                     </div>
